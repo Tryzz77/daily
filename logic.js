@@ -5,7 +5,7 @@
   else root.Logic = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   const DAY_START = 4; // Ein Tag endet erst um 4 Uhr, damit späte Abende noch zählen.
-  const GROUPS = ['morgen', 'tag', 'abend'], AREAS = ['habits', 'todos', 'challenges'];
+  const GROUPS = ['morgen', 'tag', 'abend'], AREAS = ['challenges', 'todos', 'habits'];
   const pad = n => String(n).padStart(2, '0');
   const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
