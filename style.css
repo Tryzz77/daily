@@ -110,3 +110,21 @@ label,.lb{display:block;font-weight:600;margin:20px 0 8px}label small{font-weigh
 .load{padding:80px 24px;text-align:center}
 @media(max-height:700px){.low{padding-top:44px}}
 @media(prefers-reduced-motion:reduce){#bg .mist,#bg .lamp,#toast{transition:none}#bg canvas:first-child{animation:none}.air{display:none}}
+/* Bereiche */
+nav div{padding:0 4px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#ffffff17;border-radius:24px;padding:4px;margin-top:16px}
+.tabs button{min-height:40px;border-radius:20px;font-size:16px;font-weight:500;color:#d3dcdf}.tabs [aria-current]{background:#ffffff2b;color:var(--ink);font-weight:600}
+.home .tabs{background:#0c182059}.home .top .nxt{margin-top:26px}.top>.head{min-height:32px}.top>.head .lnk{margin:-7px 0}
+.wknav{margin-top:18px}
+.gear{width:46px;height:46px;margin:-10px -12px -10px 0;display:grid;place-items:center;flex:none}.home .top .head p{margin:0}.home .top .head+h1{margin-top:8px}
+.door{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center;width:100%;text-align:start;border-top:1px solid #ffffff45;padding:13px 0;min-height:76px}.door.slim{min-height:58px}
+.door small{display:block;font-size:15px;color:#d3dcdf}.door b{display:block;font-weight:500;font-size:20px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.door em{font-style:normal;color:var(--gold)}.door>span:last-child{font-size:16px}
+.end{border-bottom:1px solid var(--line)}
+.lb.grp{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;color:var(--mute);margin:26px 0 6px}.lb.grp>span+span{font-weight:400}.lb.grp button{color:var(--gold);font-weight:500;min-height:44px;margin:-12px 0}
+.lb.grp .ln{color:inherit;font-weight:600;text-align:start;overflow-wrap:anywhere;flex:1}.lb.grp .plus{width:44px;margin-right:-12px;font-size:25px;font-weight:300;line-height:1;flex:none}.emp{border-top:1px solid var(--line);padding:11px 0}
+.hab .more{width:46px;height:46px;display:grid;place-items:center;flex:none}.op>.more .chev{rotate:135deg}.kids{padding-inline-start:40px}
+/* To-dos: eckige Kästchen, Habits haben runde */
+.sq .tick{border-radius:9px}.todo{display:flex;align-items:center;border-top:1px solid var(--line);min-height:60px}
+.todo .chk{width:50px;margin:0;flex:none;min-height:60px}.todo .nm{flex:1;text-align:start;min-height:60px;padding:8px 0;overflow-wrap:anywhere;line-height:1.3}.todo small{display:block;color:var(--mute);font-size:15px;margin-top:1px}.todo.ok .nm{color:var(--mute);text-decoration:line-through}
+.add{display:flex;gap:10px;margin-top:18px}.add .btn{width:auto;margin:0;flex:none;min-height:52px;padding:0 20px}
+.sw{width:52px;height:32px;border-radius:16px;background:#ffffff30;padding:3px;flex:none}.sw i{display:block;width:26px;height:26px;border-radius:50%;background:var(--ink)}[aria-pressed=true]>.sw{background:var(--gold)}[aria-pressed=true]>.sw i{translate:20px 0;background:#17242b}

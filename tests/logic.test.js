@@ -223,3 +223,42 @@ test('Bündel in der Wochentafel: ganz, zum Teil, offen', () => {
   s.days = { '2026-12-21': { h: { a: 1 } }, '2026-12-23': { h: { a: 1, b: 1 } }, '2026-12-24': { h: { b: 1 } } };
   assert.equal([20, 21, 22, 23, 24, 25, 26].map(d => L.cellOf(s, [a, b], '2026-12-' + d, '2026-12-25') || '-').join(''), '-dxdmoz');
 });
+
+/* ---------- Bereiche und To-dos (0.9) ---------- */
+const T = (id, d, o = {}) => ({ id, t: id, d, h: '', r: '', l: '', done: null, ...o });
+test('To-dos: Offenes wandert mit, Erledigtes bleibt bis zum Tagesende', () => {
+  const s = L.empty(), k = '2026-12-27', ids = (...a) => L.todosFor(s, ...a).map(t => t.id);
+  s.todo = [T('alt', '2026-12-24'), T('heute', k), T('uhr', k, { h: '08:00' }), T('fertig', k, { done: k }), T('gestern', '2026-12-26', { done: '2026-12-26' }), T('morgen', '2026-12-28'), T('ohne', null), T('milch', null, { l: 'Einkauf' })];
+  assert.deepEqual(ids(k, 'heute'), ['uhr', 'alt', 'heute', 'fertig']); assert.deepEqual(ids(k, 'spaeter'), ['morgen']);
+  assert.deepEqual(ids(k, 'listen', ''), ['ohne']); assert.deepEqual(ids(k, 'listen', 'Einkauf'), ['milch']);
+  assert.equal(L.todoLate(s.todo[0], k), 3); assert.equal(L.todoLate(s.todo[1], k), 0); assert.ok(ids('2026-12-28', 'heute').includes('morgen'));
+});
+test('To-dos: Wiederholung legt das nächste an und nimmt es zurück', () => {
+  const s = L.empty(), k = '2026-12-27'; s.todo = [T('a', '2026-12-10', { r: 'w' })];
+  L.todoTick(s, 'a', k, 'b'); assert.equal(s.todo.length, 2); assert.equal(s.todo[1].d, '2026-12-31'); assert.equal(s.todo[1].done, null);
+  L.todoTick(s, 'a', k, 'c'); assert.equal(s.todo.length, 1); assert.equal(s.todo[0].done, null);
+  const n = (d, r, day, o) => L.todoNext(T('x', d, { r, ...o }), day);
+  assert.equal(n('2027-01-31', 'm', '2027-01-31'), '2027-02-28'); assert.equal(n('2027-02-28', 'm', '2027-02-28', { md: 31 }), '2027-03-31');
+  assert.equal(n('2026-12-31', 'm', '2027-03-05'), '2027-03-31'); assert.equal(n('2026-12-28', '2w', k), '2027-01-11'); assert.equal(n('2027-01-05', 'w', k), '2027-01-12');
+  assert.equal(n('2026-12-27', 'w', k, { base: '2026-12-24' }), '2026-12-31');
+});
+test('Pause je Bereich, alte Pausen gelten für beide', () => {
+  const s = L.empty(), k = '2026-12-27', h = { id: 'a', from: '2026-12-01' }; s.habits = [h];
+  L.startPause(s, k, 0, 3, 'h'); assert.equal(L.due(s, h, k), ''); assert.equal(L.bigDue(s, k), true); assert.equal(L.pauseOn(s, k, 'c'), null);
+  L.endPause(s, k, 'h'); L.startPause(s, k, 0, 3, 'c'); assert.equal(L.due(s, h, k), 'muss'); assert.equal(L.bigDue(s, k), false);
+  s.pause = [{ from: '2026-12-20', to: null }]; assert.ok(L.pauseOn(s, k, 'h') && L.pauseOn(s, k, 'c'));
+  L.endPause(s, k, 'h'); assert.equal(L.pauseOn(s, k, 'h'), null); assert.ok(L.pauseOn(s, k, 'c')); assert.ok(L.pauseOn(s, '2026-12-24', 'h'));
+});
+test('Bild: ab der Trennung zählen nur Erlebnisse, ältere Tage bleiben', () => {
+  const s = L.empty(), a = '2026-12-26', k = '2026-12-27'; s.habits = [{ id: 'a', from: '2026-12-01' }]; for (const d of [a, k]) s.days[d] = { h: { a: 1 }, note: 'x' };
+  L.adopt(s, k); assert.equal(s.split, k); assert.equal(L.view(s, a).clear, 1); assert.equal(L.view(s, k).clear, .3);
+  s.days[k].c = { id: 'x', done: true }; assert.equal(L.view(s, k).clear, .72); L.adopt(s, '2027-01-01'); assert.equal(s.split, k);
+});
+test('Sicherung kennt To-dos, Listen und Bereiche', () => {
+  const s = L.adopt(L.empty(), '2026-12-27'); s.lists = ['Einkauf', 'Urlaub']; s.off = ['todos']; s.pause = [{ from: '2026-12-02', to: null, a: 'h' }];
+  s.todo = [T('a', '2026-12-27', { h: '17:00', r: 'm', md: 31, nx: 'b' }), T('b', null, { l: 'Urlaub', done: '2026-12-26' })];
+  assert.deepEqual(L.clean(JSON.parse(JSON.stringify(s))), s);
+  const c = L.clean({ v: 1, habits: [], days: {}, off: ['habits', 'todos', 'challenges'], todo: [3, { id: '<x>', t: 'a' }, { id: 'a', t: ' ' }, { id: 'c', t: 'ok', d: 'x', h: '99:99', r: 'w', l: 'Neu' }] });
+  assert.equal(c.todo.length, 1); assert.deepEqual(c.todo[0], T('c', null, { t: 'ok', l: 'Neu' })); assert.ok(c.lists.includes('Neu')); assert.equal(c.off.length, 2);
+  assert.deepEqual(L.clean({ v: 1, habits: [], days: {} }).lists, ['Einkauf', 'Wohnung']);
+});
