@@ -71,6 +71,23 @@ label,.lb{display:block;font-weight:600;margin:20px 0 8px}label small{font-weigh
 .wk .now{outline:1.5px solid var(--gold);outline-offset:1px}.wk button:disabled{opacity:.4}
 .bar{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;align-items:center;gap:12px;min-height:38px}.bar div{height:12px;border-radius:2px;background:#ffffff1c}.bar i{display:block;height:100%;border-radius:2px;background:#c9d6d8;min-width:2px}.bar.lo i{background:var(--gold)}.bar span:last-child{text-align:end}
 .bar.s{grid-template-columns:92px minmax(0,1fr) 92px}
+/* Wochentafel */
+.tb{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}.tb th,.tb td{padding:0;border-top:1px solid var(--line);font-weight:400;text-align:center;height:46px}
+.tb th:first-child{text-align:start}.tb thead td{width:41%}.tb thead>tr>*{border:0;position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);box-shadow:0 calc(-1*env(safe-area-inset-top,0px)) var(--bg);font-size:14px;color:var(--mute)}#app:not(.home) .top{position:relative;z-index:3}
+.tb .gr th{font-size:15px;font-weight:600;color:var(--mute)}.tb thead button{width:100%;min-height:46px}.tb thead .now{color:var(--ink);font-weight:600}.tb thead button:disabled{opacity:.6}
+.tb tbody tr:not(.gr){cursor:pointer}.tb .gr th{border:0;height:52px;padding-top:14px}.tb thead+tbody .gr th{height:32px;padding-top:0}
+.tb tbody button{display:flex;align-items:center;width:100%;min-height:46px;padding:4px 6px 4px 0;text-align:start;font-size:16px;line-height:1.2}.tb tbody button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
+.tb .in button{padding-inline-start:14px;color:var(--mute)}.tb .bu button:after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:1.6px 1.6px 0 0;rotate:45deg;margin-inline-start:8px;flex:none}.tb .op button:after{rotate:135deg}
+.tb td.now{background:#ffffff12}.mk{display:inline-block;vertical-align:middle;width:22px;height:22px;border-radius:50%}
+.mk.d{background:#dfe6e6}.mk.m{border:1.5px solid #dfe6e6;background:linear-gradient(90deg,#dfe6e6 50%,#dfe6e600 50%)}.mk.x{border:1.5px solid #8197a1}.mk.o{border:1.5px solid var(--gold)}.mk.f{width:8px;height:2px;border-radius:1px;background:#8197a1}.mk.z{width:4px;height:4px;background:#ffffff40}.mk.n{visibility:hidden}
+.mk.s{background:linear-gradient(45deg,#0000 calc(50% - 1.2px),var(--red) calc(50% - 1.2px) calc(50% + 1.2px),#0000 calc(50% + 1.2px)),linear-gradient(-45deg,#0000 calc(50% - 1.2px),var(--red) calc(50% - 1.2px) calc(50% + 1.2px),#0000 calc(50% + 1.2px));width:16px;height:16px;border-radius:0}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;padding-top:14px;border-top:1px solid var(--line)}.leg span{display:inline-flex;align-items:center;gap:7px}.leg .mk:not(.f){width:15px;height:15px}
+/* Menü und Unterseiten */
+.chev{width:9px;height:9px;border:solid var(--mute);border-width:1.8px 1.8px 0 0;rotate:45deg;flex:none;margin-inline-end:3px}.nx{min-height:58px;gap:14px}.nx>:first-child,h2{hyphens:auto}.nx small{display:block;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx>.mute{font-size:16px;max-width:55%;overflow-wrap:anywhere;text-align:end}
+.menu section{margin-top:30px}.menu section:first-child{margin-top:18px}.menu section>:last-child{border-bottom:1px solid var(--line)}
+.back,.lnk{min-height:46px;display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:16px}.back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.back .chev{rotate:-135deg;margin-inline:3px 0}.lnk{color:var(--gold);font-weight:500;flex:none}
+.wk.big button{height:62px;border-radius:12px;font-size:15px;font-weight:600;line-height:1.3;color:var(--ink)}.wk.big span{display:block;font-weight:400;font-size:14px}.wk.big .d,.wk.big .m{color:#17242b}.num{font-size:34px;font-weight:300;line-height:1}.txt{margin-top:16px}.txt p+p{margin-top:12px}.wk.big .x,.wk.big .o{box-shadow:none}
+@media(max-width:359px){.mk{width:19px;height:19px}}
 /* Album */
 .pano{position:relative;margin:24px 0 8px}.pano canvas{display:block;width:100%;height:auto}.pano div{position:absolute;inset:0;display:flex}.pano button{flex:1}.pano button:focus-visible{outline-offset:-2px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}.stats div{font-size:15px}.stats b{display:block;font-size:44px;font-weight:300;line-height:1.05;letter-spacing:-.03em}

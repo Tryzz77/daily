@@ -224,6 +224,22 @@
   }
   /* Alle laufenden Habits eines Tages, auch die mit freiem Tag. */
   const habitsOn = (state, day) => state.habits.filter(h => h.from <= day && (!h.to || h.to > day) && (!h.calm || h.calm > day));
+  /* Zeichen eines Habits in der Wochentafel: d geschafft, m kleine Version, x ausgelassen, o heute offen, f frei, z kommt noch, '' gab es da nicht. */
+  function cell(state, h, k, now) {
+    const v = did(state, h, k), p = planOn(h, k);
+    if (v) return v === 'mini' ? 'm' : 'd';
+    if (k < h.from || (h.to && k >= h.to) || (h.calm && k >= h.calm)) return '';
+    if (k > now) return 'z';
+    if (pauseOn(state, k) || (p.d && !p.d.includes(weekday(k)))) return 'f';
+    if (k === now) return due(state, h, k) ? 'o' : 'f';
+    return p.n ? 'f' : 'x';
+  }
+  /* Dasselbe für ein Bündel: m heißt, ein Teil davon ist geschafft. */
+  function cellOf(state, hs, k, now) {
+    const c = hs.map(h => cell(state, h, k, now)).filter(Boolean), n = c.filter(x => x === 'd' || x === 'm').length;
+    if (!c.length) return ''; if (n) return c.some(x => x === 'x' || x === 'o') ? 'm' : 'd';
+    return ['o', 'x', 'z', 'f'].find(x => c.includes(x));
+  }
   const doneOn = (state, id) => Object.values(state.days).filter(d => d.h && d.h[id]).length;
 
   /* Skill-Challenges: Der Zufall entscheidet. Ausgeschlossen ist nur, was gerade nicht geht oder schon geschafft ist. */
@@ -314,5 +330,5 @@
     st.backup = D.test(raw.backup) ? raw.backup : null;
     return st;
   }
-  return { season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
+  return { cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
 });

@@ -208,3 +208,18 @@ test('Erlebnisse der Woche passen zur Jahreszeit', () => {
   const rnd = rng(7), s = L.empty(), seen = d => new Set(Array.from({ length: 600 }, () => L.pickBig(s, C, SK, d, null, rnd)));
   const w = seen('2027-01-10'), u = seen('2027-07-10'); assert.ok(!w.has('rad') && !w.has('spielplatz')); assert.ok(u.has('rad') && u.has('spielplatz')); assert.equal(u.size, 24);
 });
+test('Wochentafel zeigt je Tag das richtige Zeichen', () => {
+  const s = L.empty(), a = { id: 'a', from: '2026-12-22', to: null }, b = { id: 'b', from: '2026-12-01', to: null, plan: [{ from: '2026-12-01', d: [0, 2, 4], n: 0 }] }, c = { id: 'c', from: '2026-12-01', to: null, plan: [{ from: '2026-12-01', d: null, n: 2 }] };
+  s.habits = [a, b, c]; s.days = { '2026-12-22': { h: { a: 1, c: 1 } }, '2026-12-23': { h: { a: 'mini' } }, '2026-12-24': { h: { c: 1 } } };
+  const row = (h, now) => [21, 22, 23, 24, 25, 26, 27].map(d => L.cell(s, h, '2026-12-' + d, now) || '-').join('');
+  assert.equal(row(a, '2026-12-25'), '-dmxozz');
+  assert.equal(row(b, '2026-12-25'), 'xfxfozz');
+  assert.equal(row(c, '2026-12-25'), 'fdfdfzz'); // Wochenziel erreicht, heute frei
+  s.pause = [{ from: '2026-12-24', to: '2026-12-25' }]; assert.equal(row(a, '2026-12-26'), '-dmffoz');
+  a.to = '2026-12-24'; assert.equal(row(a, '2026-12-26'), '-dm----');
+});
+test('Bündel in der Wochentafel: ganz, zum Teil, offen', () => {
+  const s = L.empty(), a = { id: 'a', from: '2026-12-21', to: null }, b = { id: 'b', from: '2026-12-23', to: null }; s.habits = [a, b];
+  s.days = { '2026-12-21': { h: { a: 1 } }, '2026-12-23': { h: { a: 1, b: 1 } }, '2026-12-24': { h: { b: 1 } } };
+  assert.equal([20, 21, 22, 23, 24, 25, 26].map(d => L.cellOf(s, [a, b], '2026-12-' + d, '2026-12-25') || '-').join(''), '-dxdmoz');
+});
