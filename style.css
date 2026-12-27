@@ -140,3 +140,11 @@ nav div{padding:0 4px}
 .qc{margin-top:26px}.qc+.qc{border-top:1px solid var(--line);padding-top:22px}.qc .btn.t{margin-top:8px}
 .run{display:flex;align-items:center;gap:12px;width:100%;text-align:start}.run>span{flex:1}.run .big{display:block;font-size:20px;font-weight:500;line-height:1.2}.run b{font-size:64px;font-weight:300;letter-spacing:-.03em;line-height:1.1;margin-inline-end:4px}
 @media(max-width:374px){.tabs button{font-size:15px}}
+/* Rückblick am Sonntag */
+.rbp{margin:0;min-height:min(79vw,411px)}.rbp canvas{-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}
+.rbp .back{position:absolute;z-index:2;left:14px;top:calc(12px + var(--sat));flex:none;padding:0 16px 0 12px;border-radius:24px;background:#0c1820a6;color:var(--ink)}.rbp .back .chev{border-color:currentColor}
+.dn{display:grid;grid-template-columns:repeat(7,1fr);margin:0 -24px;color:var(--mute);font-size:14px;text-align:center}
+.door em{font-style:normal}.rbo{margin-top:20px;border-bottom:1px solid var(--line)}
+.rbq{display:flex;align-items:center;gap:18px}.rbq>b{flex:none;white-space:nowrap;font-size:84px;font-weight:300;letter-spacing:-.04em;line-height:1;color:var(--gold)}.rbq h3{font-size:22px;font-weight:500}
+.nts{margin:8px 0 0}.nts div{display:grid;grid-template-columns:44px minmax(0,1fr);border-top:1px solid var(--line);padding:12px 0}.nts dt{color:var(--mute)}.nts dd{margin:0}
+.rb .nx small{white-space:normal}.dts{display:grid;grid-template-columns:repeat(7,12px);gap:5px;align-items:center;justify-items:center}.dts .mk{width:12px;height:12px}.dts .mk.f{width:6px}.dts .mk.z{width:4px;height:4px}

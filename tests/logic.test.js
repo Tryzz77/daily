@@ -268,3 +268,25 @@ test('Ablegen: Tage seit dem letzten Mal, offene Tage zählen nicht', () => {
   q.d['2026-12-05'] = 'x'; delete q.d['2026-12-08']; assert.deepEqual(L.quitRun(q, k), { n: 3, since: '2026-12-06', last: '2026-12-05', next: 7 });
   q.d[k] = 'a'; assert.equal(L.quitRun(q, k).n, 0); assert.equal(L.quitRun(q, k).last, k);
 });
+test('Rückblick: nur am Sonntag, bis Montag 4 Uhr', () => {
+  const on = (...a) => L.reviewOpen(L.today(new Date(...a)));
+  assert.deepEqual([on(2026, 11, 27, 3), on(2026, 11, 27, 4), on(2026, 11, 28, 3, 59), on(2026, 11, 28, 4)], [false, true, true, false]);
+});
+test('Rückblick: Ein Habit hält ab 70 Prozent, Pausen sind neutral', () => {
+  const h = { id: 'x', from: '2026-11-30' }, end = '2026-12-27', fill = (...skip) => { const d = {}; for (let k = h.from; k < end; k = L.addDays(k, 1)) if (!skip.includes(k)) d[k] = { h: { x: 1 } }; return d; };
+  const get = (days, x = {}) => L.weekReview({ ...L.empty(), habits: [h], days, ...x }, C, SK, end).habits[0], week = [0, 1, 2, 3, 4, 5, 6].map(i => L.addDays('2026-12-14', i));
+  assert.equal(get(fill()).weeks, 4);
+  assert.equal(get(fill('2026-12-08', '2026-12-09')).weeks, 4);
+  assert.equal(get(fill('2026-12-08', '2026-12-09', '2026-12-10')).weeks, 2);
+  assert.equal(get(fill(...week), { pause: [{ from: week[0], to: week[6], a: 'h' }] }).weeks, 3);
+  const bad = get(fill('2026-12-21', '2026-12-22', '2026-12-23')); assert.deepEqual([bad.weeks, bad.before, bad.n, bad.need], [0, 3, 3, 6]);
+  h.plan = [{ from: h.from, d: null, n: 3 }]; assert.equal(get(fill()).weeks, 4);
+});
+test('Rückblick: nur diese Woche zählt, offene Tage gelten nicht als frei', () => {
+  const s = { ...L.empty(), days: { '2026-12-20': { h: {}, note: 'alt' }, '2026-12-21': { h: {}, note: ' gut ' } }, todo: [T('a', null, { done: '2026-12-20' }), T('b', null, { done: '2026-12-22' })], screen: { '2026-12-21': 100, '2026-12-14': 130 } };
+  s.big.log = [{ id: C.WEEKLY[0].id, to: '2026-12-26', ok: true }, { id: C.WEEKLY[1].id, to: '2026-12-19', ok: true }];
+  s.quit = [{ id: 'q', from: '2026-12-19', to: null, d: { '2026-12-19': 1, '2026-12-20': 1, '2026-12-21': 1, '2026-12-23': 1 }, w: {}, t: {}, ev: [] }];
+  const r = L.weekReview(s, C, SK, '2026-12-27');
+  assert.deepEqual(r.notes, [{ day: '2026-12-21', text: 'gut' }]); assert.equal(r.todos, 1); assert.equal(r.lived.length, 1); assert.equal(r.screen, 100); assert.equal(r.before, 130);
+  assert.equal(r.quits[0].week, 2); assert.equal(r.quits[0].run.n, 4);
+});

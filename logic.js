@@ -287,6 +287,35 @@
   }
   const doneOn = (state, id) => Object.values(state.days).filter(d => d.h && d.h[id]).length;
 
+  /* Rückblick: nur sonntags. Der Tag geht bei Daily bis Montag, 4 Uhr. */
+  const reviewOpen = day => isSunday(day);
+  /* Wie ein Habit in der Woche von m lief: need = so oft war er dran, n = so oft geschafft. Offenes von heute zählt noch nicht als ausgelassen. */
+  function habitWeek(state, h, m, day) {
+    const p = planOn(h, m < h.from ? h.from : m); let need = 0, n = 0;
+    for (let i = 0; i < 7; i++) { const k = addDays(m, i); if (k > day || k < h.from || (h.to && k >= h.to) || (h.calm && k >= h.calm)) continue;
+      const v = did(state, h, k), q = planOn(h, k); if (v) n++;
+      if (!p.n && !pauseOn(state, k, 'h') && (!q.d || q.d.includes(weekday(k))) && (v || k < day)) need++; }
+    if (p.n) need = weekGoal(state, h, addDays(m, 6));
+    return { need, n, ok: !need ? null : n >= Math.ceil(need * .7) };
+  }
+  /* Wie viele Wochen ein Habit schon hält. Eine Woche hält ab 70 Prozent, Pausen zählen weder dafür noch dagegen. before = die Wochen vor dieser. */
+  function habitHolds(state, h, day) {
+    const m = monday(day), cur = habitWeek(state, h, m, day); let before = 0;
+    for (let w = addDays(m, -7); addDays(w, 6) >= h.from; w = addDays(w, -7)) { const x = habitWeek(state, h, w, addDays(w, 6)); if (x.ok === false) break; if (x.ok) before++; }
+    return { ...cur, before, weeks: cur.ok === false ? 0 : before + (cur.ok ? 1 : 0) };
+  }
+  /* Alles für den Rückblick, jedes Mal frisch aus den Einträgen gerechnet. day = letzter Tag, der zählt. */
+  function weekReview(state, content, skills, day) {
+    const m = monday(day), end = addDays(m, 6), inW = k => k >= m && k <= day;
+    return {
+      m, end, lived: lived(state, content, skills).filter(l => inW(l.day)).reverse(),
+      notes: Object.keys(state.days).filter(k => inW(k) && (state.days[k].note || '').trim()).sort().map(k => ({ day: k, text: state.days[k].note.trim() })),
+      habits: state.habits.filter(h => h.from <= day && (!h.to || h.to > m) && (!h.calm || h.calm > m)).map(h => ({ h, ...habitHolds(state, h, day) })),
+      quits: (state.quit || []).filter(q => q.from <= day && (!q.to || q.to > m)).map(q => ({ q, run: quitRun(q, day), stat: quitStat(q, day), week: Object.keys(q.d).filter(k => inW(k) && q.d[k] === 1).length })),
+      todos: state.todo.filter(t => t.done && inW(t.done)).length, screen: state.screen[m], before: state.screen[addDays(m, -7)]
+    };
+  }
+
   /* Skill-Challenges: Der Zufall entscheidet. Ausgeschlossen ist nur, was gerade nicht geht oder schon geschafft ist. */
   function drawSkill(state, list, day, rnd = Math.random) {
     const month = +day.slice(5, 7), { log, skip } = state.sk, last = log.length ? log[log.length - 1].id : null;
@@ -382,5 +411,5 @@
     st.split = D.test(raw.split) ? raw.split : null;
     return st;
   }
-  return { AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
+  return { AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
 });
