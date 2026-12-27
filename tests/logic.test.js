@@ -262,3 +262,9 @@ test('Sicherung kennt To-dos, Listen und Bereiche', () => {
   assert.equal(c.todo.length, 1); assert.deepEqual(c.todo[0], T('c', null, { t: 'ok', l: 'Neu' })); assert.ok(c.lists.includes('Neu')); assert.equal(c.off.length, 2);
   assert.deepEqual(L.clean({ v: 1, habits: [], days: {} }).lists, ['Einkauf', 'Wohnung']);
 });
+test('Ablegen: Tage seit dem letzten Mal, offene Tage zählen nicht', () => {
+  const q = { from: '2026-12-01', d: {}, w: {}, t: {}, ev: [] }, k = '2026-12-10'; for (let i = 1; i < 10; i++) q.d[`2026-12-0${i}`] = 1;
+  assert.deepEqual(L.quitRun(q, k), { n: 9, since: '2026-12-01', last: null, next: 14 });
+  q.d['2026-12-05'] = 'x'; delete q.d['2026-12-08']; assert.deepEqual(L.quitRun(q, k), { n: 3, since: '2026-12-06', last: '2026-12-05', next: 7 });
+  q.d[k] = 'a'; assert.equal(L.quitRun(q, k).n, 0); assert.equal(L.quitRun(q, k).last, k);
+});

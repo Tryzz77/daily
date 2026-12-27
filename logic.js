@@ -114,9 +114,16 @@
     }
     s.month = monthEvents(q, month); s.saved = s.free * (q.cost || 0);
     for (const n of Object.values(q.w)) s.urges += n;
-    s.next = [3, 7, 14, 30, 60, 100, 200, 365].find(n => n > s.free) || (Math.floor(s.free / 365) + 1) * 365;
+    s.next = milestone(s.free);
     return s;
   }
+  /* Wie lange schon ohne: bestätigte freie Tage seit dem letzten Ausrutscher oder Anlass, last = dieser Tag oder null. */
+  function quitRun(q, day) {
+    const last = Object.keys(q.d).filter(k => k >= q.from && k <= day && q.d[k] !== 1).sort().pop() || null, since = last ? addDays(last, 1) : q.from; let n = 0;
+    for (let k = since; k <= day; k = addDays(k, 1)) if (q.d[k] === 1) n++;
+    return { n, since, last, next: milestone(n) };
+  }
+  const milestone = n => [3, 7, 14, 30, 60, 100, 200, 365].find(x => x > n) || (Math.floor(n / 365) + 1) * 365;
   /* Anlässe eines Monats: erlebte und noch geplante. */
   const monthEvents = (q, month) => new Set([...Object.keys(q.d).filter(k => q.d[k] === 'a'), ...q.ev.map(e => e.day).filter(k => !q.d[k])].filter(k => k.startsWith(month))).size;
   /* Der häufigste Auslöser, sobald sich ein Muster zeigt. */
@@ -375,5 +382,5 @@
     st.split = D.test(raw.split) ? raw.split : null;
     return st;
   }
-  return { AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
+  return { AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
 });
