@@ -1,0 +1,22 @@
+# Daily
+
+Routinen, jeden Tag eine Challenge, jede Woche ein Erlebnis und ein Bergpanorama, das sich mit dir verändert. Web-App ohne Konto, ohne Server und ohne Build-Schritt.
+
+- `index.html`, `style.css`, `app.js`: Oberfläche
+- `logic.js`: Regeln (Tageswechsel um 4 Uhr, Auswahl, Skill-Pläne, Sicherung)
+- `challenges.js`, `skills.js`: Inhalte
+- `scene.js`: Panorama, Nebel und Lichter auf Canvas. Farben und Pflanzen je Jahreszeit stehen oben in `P`, `LAND`, `LEAF`
+- Jahreszeit und Tageslicht rechnen `season` und `skyAt` in `logic.js`
+- `sw.js`: Offline-Betrieb. Neue Dateien dort in `FILES` eintragen und `CACHE` hochzählen.
+
+Alle Einträge liegen nur im Speicher des jeweiligen Browsers (`localStorage`, Fotos in IndexedDB). Beim Ändern des Formats muss `clean` in `logic.js` alte Stände weiter lesen können.
+
+Tests: `node --test tests/*.test.js`
+
+Schriften: Hanken Grotesk unter der SIL Open Font License (siehe `fonts/`).
+
+## Veröffentlichen
+
+GitHub Pages liefert den Ordner direkt aus (Settings, Pages, „Deploy from a branch“, `/ (root)`). Jeder Push auf den dort gewählten Branch geht live. Alle Pfade sind relativ, die App läuft daher auch im Unterordner `/daily/`.
+
+Das Repository ist öffentlich: keine Sicherungsdateien, Fotos oder andere persönliche Daten hochladen.

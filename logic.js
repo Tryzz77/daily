@@ -1,0 +1,318 @@
+/* Reine Logik ohne Oberfläche, damit sie sich mit Node testen lässt. */
+(function (root, make) {
+  const api = make();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Logic = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  const DAY_START = 4; // Ein Tag endet erst um 4 Uhr, damit späte Abende noch zählen.
+  const GROUPS = ['morgen', 'tag', 'abend'];
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  /* Datumsrechnung kommt sehr oft vor, deshalb merken wir uns die Ergebnisse. */
+  const memo = f => { const m = new Map(); return (k, n = 0) => { const id = k + n; let v = m.get(id); if (v === undefined) { if (m.size > 20000) m.clear(); m.set(id, v = f(k, n)); } return v; }; };
+  const addDays = memo((k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return keyOf(d); });
+  const today = (now = new Date()) => {
+    const d = new Date(now);
+    if (d.getHours() < DAY_START) d.setDate(d.getDate() - 1);
+    return keyOf(d);
+  };
+  const weekday = memo(k => (parse(k).getDay() + 6) % 7); // Montag = 0
+  const monday = k => addDays(k, -weekday(k));
+  const isSunday = k => parse(k).getDay() === 0;
+  const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+  const empty = () => ({ v: 1, ready: false, habits: [], days: {}, screen: {}, sk: { cur: null, log: [], skip: {} }, big: { cur: null, log: [] }, pause: [], quit: [], bundles: [], wish: [], snooze: null, backup: null });
+  const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+
+  /* Pausen: Zeiträume, in denen nichts als Aussetzer zählt. to = letzter Pausentag, null = offen. */
+  const pauseOn = (state, k) => (state.pause || []).find(p => p.from <= k && (!p.to || k <= p.to)) || null;
+  function startPause(state, day, back, len) {
+    const from = addDays(day, -back), to = len ? addDays(day, len - 1) : null;
+    state.pause = state.pause.filter(p => p.from < from).map(p => !p.to || p.to >= from ? { ...p, to: addDays(from, -1) } : p);
+    state.pause.push({ from, to });
+    const b = state.big.cur; if (b && b.on && b.on >= from && (!to || b.on <= to)) { b.on = null; b.time = ''; }
+  }
+  /* Heute geht es weiter: Die Pause endet gestern. */
+  function endPause(state, day) {
+    const y = addDays(day, -1);
+    state.pause = state.pause.map(p => p.from <= day && (!p.to || p.to >= day) ? { ...p, to: y } : p).filter(p => !p.to || p.from <= p.to);
+  }
+
+  /* Bündel: kleine Habits, die zusammen erledigt werden. Liefert [{ b: Bündel | null, hs }] in der Reihenfolge der Habits. */
+  function units(state, hs) {
+    const out = [];
+    for (const h of hs) { const b = h.b && state.bundles.find(x => x.id === h.b), u = b && out.find(x => x.b === b); if (u) u.hs.push(h); else out.push({ b: b || null, hs: [h] }); }
+    return out;
+  }
+  /* Schiebt einen Habit im Bündel oder ein ganzes Bündel in seiner Routine eins nach oben. */
+  function moveUp(state, id) {
+    const all = state.habits.filter(h => !h.to), us = GROUPS.flatMap(g => units(state, all.filter(h => h.group === g)));
+    const swap = (l, i) => { if (i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]]; };
+    const i = us.findIndex(u => u.b ? u.b.id === id : u.hs[0].id === id);
+    if (i >= 0) { if (i && us[i - 1].hs[0].group === us[i].hs[0].group) swap(us, i); }
+    else for (const u of us) swap(u.hs, u.hs.findIndex(h => h.id === id));
+    state.habits = [...state.habits.filter(h => h.to), ...us.flatMap(u => u.hs)];
+  }
+  /* Warteliste: Drei Habits bauen gleichzeitig auf. Ab halber Festigkeit, täglich nach etwa zwei Wochen, ist Platz für den nächsten. */
+  const SLOTS = 3, RUNS = .5;
+  const building = (state, day) => state.habits.filter(h => !h.to && !h.calm && strength(state, h, day) < RUNS).length;
+  const nextWish = (state, day) => state.wish.length && !pauseOn(state, day) && !(state.snooze > day) && building(state, day) < SLOTS ? state.wish[0] : null;
+  function startWish(state, id, day) {
+    const w = state.wish.find(x => x.id === id); if (!w) return null;
+    const { d, n, ...rest } = w, h = { ...rest, from: day, to: null, calm: null, check: null };
+    setPlan(h, day, d, n); state.habits.push(h); state.wish = state.wish.filter(x => x !== w); return h;
+  }
+  /* Leere Bündel verschwinden. */
+  function tidy(state) {
+    state.bundles = state.bundles.filter(b => state.habits.some(h => !h.to && h.b === b.id) || state.wish.some(w => w.b === b.id));
+    for (const h of [...state.habits, ...state.wish]) if (h.b && !state.bundles.some(b => b.id === h.b)) delete h.b;
+  }
+
+  /* Ablegen. q.d = { Tag: 1 frei | 'a' Anlass | 'x' Ausrutscher }, q.t = Auslöser, q.w = überstandene Lust, q.ev = geplante Anlässe.
+     Freie Tage werden gezählt und nie zurückgesetzt. Offene Tage gelten nicht als frei, Daily fragt nach. */
+  const quitsOn = (state, day) => (state.quit || []).filter(q => q.from <= day && (!q.to || q.to > day));
+  function quitStat(q, day) {
+    const month = day.slice(0, 7), s = { free: 0, slips: 0, ev: 0, month: 0, urges: 0, open: [], next: 0 };
+    for (let k = q.from; k <= day; k = addDays(k, 1)) {
+      const v = q.d[k]; if (v === 1) s.free++; else if (v === 'x') s.slips++; else if (v === 'a') s.ev++; else if (k < day) s.open.push(k);
+    }
+    s.month = monthEvents(q, month); s.saved = s.free * (q.cost || 0);
+    for (const n of Object.values(q.w)) s.urges += n;
+    s.next = [3, 7, 14, 30, 60, 100, 200, 365].find(n => n > s.free) || (Math.floor(s.free / 365) + 1) * 365;
+    return s;
+  }
+  /* Anlässe eines Monats: erlebte und noch geplante. */
+  const monthEvents = (q, month) => new Set([...Object.keys(q.d).filter(k => q.d[k] === 'a'), ...q.ev.map(e => e.day).filter(k => !q.d[k])].filter(k => k.startsWith(month))).size;
+  /* Der häufigste Auslöser, sobald sich ein Muster zeigt. */
+  function trigger(q) {
+    const n = {}; for (const [k, t] of Object.entries(q.t)) if (q.d[k] === 'x' && t !== 'Ohne Angabe') n[t] = (n[t] || 0) + 1;
+    const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top && top[1] > 1 ? top[0] : null;
+  }
+
+  /* Rhythmus eines Habits. plan = [{ from, d: [Wochentage] | null, n: Mal pro Woche | 0 }], ohne Eintrag täglich.
+     Jede Änderung gilt ab ihrem Tag, damit alte Wochen bleiben, wie sie waren. */
+  const DAILY_PLAN = { d: null, n: 0 };
+  function planOn(h, k) { let r = DAILY_PLAN; for (const p of h.plan || []) if (p.from <= k) r = p; return r; }
+  function setPlan(h, day, d, n) {
+    const now = planOn(h, day), same = now.n === n && String(now.d) === String(d);
+    if (same) return;
+    h.plan = [...(h.plan || []).filter(p => p.from < day), { from: day <= h.from ? h.from : day, d, n }];
+  }
+  const did = (state, h, k) => state.days[k] && state.days[k].h ? state.days[k].h[h.id] : undefined;
+  const countIn = (state, h, from, to) => { let n = 0; for (let k = from; k <= to; k = addDays(k, 1)) if (did(state, h, k)) n++; return n; };
+  /* Wie oft der Habit in dieser Woche dran ist. Angebrochene Wochen und Pausen verlangen anteilig weniger. */
+  function weekGoal(state, h, day) {
+    const m = monday(day), p = planOn(h, day); let free = 0;
+    for (let i = 0; i < 7; i++) { const k = addDays(m, i); if (k >= h.from && !pauseOn(state, k)) free++; }
+    return Math.floor(p.n * free / 7);
+  }
+  /* 'muss' = heute dran, 'kann' = freiwillig, weil die Woche noch Luft hat, '' = heute frei */
+  function due(state, h, k) {
+    if (pauseOn(state, k)) return '';
+    const p = planOn(h, k);
+    if (p.d) return p.d.includes(weekday(k)) ? 'muss' : '';
+    if (!p.n) return 'muss';
+    const n = k > monday(k) ? countIn(state, h, monday(k), addDays(k, -1)) : 0;
+    if (n >= p.n) return '';
+    let left = 0; for (let x = k; x <= addDays(monday(k), 6); x = addDays(x, 1)) if (!pauseOn(state, x)) left++;
+    return left <= weekGoal(state, h, k) - n ? 'muss' : 'kann';
+  }
+  /* Der erste Tag mit Daily. */
+  function firstDay(state) {
+    return [...state.habits.map(h => h.from), ...Object.keys(state.days)].filter(k => k > '2000-01-01').sort()[0] || null;
+  }
+
+  /* Alles, was jemand erlebt hat: Challenges, Erlebnisse der Woche, geschaffte Skills. */
+  function lived(state, content, skills) {
+    const out = [], area = Object.fromEntries([...content.DAILY, ...content.WEEKLY].map(c => [c.id, c.area]));
+    for (const [k, d] of Object.entries(state.days)) if (d.c && d.c.done) out.push({ kind: 'c', day: k, area: area[d.c.id], ...d.c });
+    for (const l of state.big.log) if (l.ok) out.push({ kind: 'b', day: l.to, area: area[l.id], ...l });
+    for (const l of state.sk.log) if (l.ok) { const s = (skills || []).find(x => x.id === l.id); out.push({ kind: 's', day: l.to, area: s && s.cat === 'Körper' ? 'koerper' : 'koennen', ...l }); }
+    return out.sort((x, y) => x.day < y.day ? 1 : x.day > y.day ? -1 : 0);
+  }
+  /* Kompass: Erlebnisse je Bereich in den vier Wochen vor diesem Tag. */
+  function compass(state, content, skills, day) {
+    const n = Object.fromEntries(Object.keys(content.AREAS).map(a => [a, 0])), from = addDays(day, -27);
+    for (const l of lived(state, content, skills)) if (l.area && l.day >= from && l.day <= day) n[l.area]++;
+    return n;
+  }
+  /* Stufe 1 bis 5 je Bereich, aus den Rückmeldungen. */
+  function level(state, content, area, before) {
+    let l = 1;
+    for (const e of lived(state, content).reverse()) {
+      if (e.kind !== 'c' || e.area !== area || (before && e.day >= before)) continue;
+      l = Math.min(5, Math.max(1, l + ({ leicht: .75, richtig: .4, heftig: -.5 }[e.feel] || .2)));
+    }
+    return Math.round(l);
+  }
+  const draw = (items, weight, rnd) => {
+    const sum = items.reduce((s, x) => s + weight(x), 0); let r = rnd() * sum;
+    for (const x of items) { r -= weight(x); if (r < 0) return x; }
+    return items[items.length - 1];
+  };
+  /* Der Zufall zieht zuerst den Bereich. Wenig Erlebtes und Wohltuendes kommt öfter dran. */
+  function drawArea(state, content, skills, day, not, rnd) {
+    const n = compass(state, content, skills, day), all = lived(state, content, skills), prev = all.find(l => l.day < day);
+    const good = a => { const g = all.filter(l => l.area === a && l.good).slice(0, 8); return g.length ? g.reduce((s, l) => s + l.good, 0) / g.length : 2; };
+    return draw(Object.keys(content.AREAS).filter(a => a !== not), a => (1 / (1 + n[a])) * (.5 + good(a) / 4) * (prev && prev.area === a ? .4 : 1), rnd);
+  }
+  function fresh(pool, last, since) {
+    const f = pool.filter(c => !last[c.id] || last[c.id] < since);
+    if (f.length) return f;
+    const oldest = pool.map(c => last[c.id]).sort()[0];
+    return pool.filter(c => last[c.id] === oldest);
+  }
+  function pick(state, content, skills, day, notId, rnd = Math.random) {
+    const old = notId && content.DAILY.find(c => c.id === notId), area = drawArea(state, content, skills, day, old && old.area, rnd), last = {};
+    for (const [k, d] of Object.entries(state.days)) if (k < day && d.c && (!last[d.c.id] || last[d.c.id] < k)) last[d.c.id] = k;
+    let pool = fresh(content.DAILY.filter(c => c.area === area), last, addDays(day, -30));
+    const want = level(state, content, area, day), gap = Math.min(...pool.map(c => Math.abs(c.lvl - want)));
+    pool = pool.filter(c => Math.abs(c.lvl - want) === gap);
+    return pool[Math.floor(rnd() * pool.length)].id;
+  }
+  function pickBig(state, content, skills, day, notId, rnd = Math.random) {
+    const old = notId && content.WEEKLY.find(c => c.id === notId), area = drawArea(state, content, skills, day, old && old.area, rnd), last = {};
+    for (const l of state.big.log) if (!last[l.id] || last[l.id] < l.to) last[l.id] = l.to;
+    const month = +day.slice(5, 7), pool = fresh(content.WEEKLY.filter(c => c.area === area && (!c.months || c.months.includes(month))), last, addDays(day, -120));
+    return pool[Math.floor(rnd() * pool.length)].id;
+  }
+  /* Ein Erlebnis pro Kalenderwoche. Wer eins loslässt, bekommt erst am Montag ein neues. */
+  const bigDue = (state, day) => !state.big.cur && !pauseOn(state, day) && !state.big.log.some(l => monday(l.to) === monday(day));
+  const bigMissed = (state, day) => !!(state.big.cur && state.big.cur.on && state.big.cur.on < day);
+
+  /* Festigkeit 0 bis 1: steigt anfangs schnell, ein Aussetzer kostet wenig, mehrere am Stück mehr. */
+  function strength(state, h, day) {
+    let s = 0, miss = 0, week = 0;
+    const slip = () => { miss++; s *= miss > 1 ? .93 : .98; };
+    for (let k = h.from; k <= day; k = addDays(k, 1)) {
+      const v = did(state, h, k), p = planOn(h, k), per = p.d ? p.d.length : p.n || 7;
+      // Seltene Habits wachsen pro Mal etwas stärker, brauchen aber trotzdem mehr Wochen.
+      if (v) { s += (1 - s) * (v === 'mini' ? .035 : .05) * Math.sqrt(7 / per); miss = 0; week++; }
+      else if (k < day && !p.n && !pauseOn(state, k) && (!p.d || p.d.includes(weekday(k)))) slip();
+      if (weekday(k) === 6) { if (p.n && k < day) for (let i = weekGoal(state, h, k) - week; i > 0; i--) slip(); week = 0; }
+    }
+    return s;
+  }
+  /* Beim letzten Mal ausgelassen, vorher aber schon geübt: dann heute zuerst die Mini-Version anbieten. */
+  function slipped(state, h, day) {
+    let y = addDays(day, -1);
+    while (y >= h.from && due(state, h, y) !== 'muss' && !did(state, h, y)) y = addDays(y, -1);
+    return y >= h.from && !did(state, h, y) && Object.keys(state.days).some(k => k < y && did(state, h, k));
+  }
+  /* Jahreszeit eines Tages als Gewichtung. Zwischen den Ankern geht eine in die nächste über. */
+  const TURNS = [[-26, 'winter'], [52, 'winter'], [95, 'spring'], [138, 'spring'], [166, 'summer'], [240, 'summer'], [276, 'autumn'], [309, 'autumn'], [339, 'winter'], [417, 'winter']];
+  function season(day) {
+    const [y, m, d] = day.split('-').map(Number), n = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1, w = { winter: 0, spring: 0, summer: 0, autumn: 0 };
+    const i = TURNS.findIndex(t => t[0] > n), a = TURNS[i - 1], b = TURNS[i], t = (n - a[0]) / (b[0] - a[0]);
+    w[a[1]] += 1 - t; w[b[1]] += t; return w;
+  }
+  /* Licht zur Uhrzeit, gerechnet für 51 Grad Nord (Mitte Deutschlands): im Winter früh dunkel, im Sommer lange hell. */
+  function skyAt(now = new Date()) {
+    const y = now.getFullYear(), n = (now - new Date(y, 0, 1)) / 864e5, off = [0, 6].map(m => -new Date(y, m, 1).getTimezoneOffset()), dst = -now.getTimezoneOffset() > Math.min(...off) ? 1 : 0;
+    const dec = -23.44 * Math.cos(2 * Math.PI * (n + 10) / 365.25) * Math.PI / 180, half = Math.acos(-Math.tan(51 * Math.PI / 180) * Math.tan(dec)) * 12 / Math.PI, noon = 12.35 + dst, h = now.getHours() + now.getMinutes() / 60;
+    const up = noon - half, down = noon + half; return h < up - .9 || h >= down + .9 ? 'night' : h < up + 1.5 ? 'dawn' : h < down - 1.4 ? 'day' : 'dusk';
+  }
+  /* Das Bild eines Tages: Routinen und der Satz am Abend lichten den Nebel, Erlebnisse zünden Lichter an. */
+  function view(state, day) {
+    const d = state.days[day], hs = habitsOn(state, day), note = !!(d && d.note && d.note.trim());
+    const n = hs.filter(h => did(state, h, day)).length, need = hs.filter(h => did(state, h, day) || due(state, h, day) === 'muss').length;
+    const qs = quitsOn(state, day), kept = qs.filter(q => q.d[day] === 1 || q.d[day] === 'a').length;
+    const clear = pauseOn(state, day) ? (n || note || kept ? 1 : .5) : (n + kept + (note ? 1 : 0)) / (need + qs.length + 1);
+    const practised = (state.sk.cur && state.sk.cur.days.includes(day)) || state.sk.log.some(l => l.days.includes(day));
+    return { clear, lights: [!!(d && d.c && d.c.done), !!practised, state.big.log.some(l => l.ok && l.to === day)], any: n > 0 || kept > 0 || note || !!(d && d.c && d.c.done) || !!practised || state.big.log.some(l => l.ok && l.to === day) };
+  }
+  /* Alle laufenden Habits eines Tages, auch die mit freiem Tag. */
+  const habitsOn = (state, day) => state.habits.filter(h => h.from <= day && (!h.to || h.to > day) && (!h.calm || h.calm > day));
+  const doneOn = (state, id) => Object.values(state.days).filter(d => d.h && d.h[id]).length;
+
+  /* Skill-Challenges: Der Zufall entscheidet. Ausgeschlossen ist nur, was gerade nicht geht oder schon geschafft ist. */
+  function drawSkill(state, list, day, rnd = Math.random) {
+    const month = +day.slice(5, 7), { log, skip } = state.sk, last = log.length ? log[log.length - 1].id : null;
+    const season = list.filter(s => !s.months || s.months.includes(month));
+    const free = s => !(skip[s.id] > addDays(day, -60));
+    const done = s => log.some(l => l.ok && l.id === s.id);
+    let pool = season.filter(s => free(s) && !done(s) && s.id !== last);
+    if (!pool.length) pool = season.filter(s => free(s) && !done(s));
+    if (!pool.length) pool = season.filter(s => !done(s) && s.id !== last);
+    if (!pool.length) pool = season.filter(s => s.id !== last);
+    return pool[Math.floor(rnd() * pool.length)].id;
+  }
+  /* Wie viele Einheiten beim letzten, losgelassenen Versuch schon geschafft waren. */
+  function skillBefore(state, id) {
+    const l = [...state.sk.log].reverse().find(x => x.id === id); return l && !l.ok ? (l.b || 0) + l.days.length : 0;
+  }
+  /* Stand einer laufenden Skill-Challenge. Mehr Zeit streckt den Plan, weniger Zeit endet bei einem Etappenziel.
+     b = Einheiten aus einem früheren Versuch, off = geschenkte Tage. Pausentage zählen nicht mit. */
+  function skillState(cur, skill, day, state) {
+    const total = cur.w * 7 + (cur.x || 0), orig = Math.min(skill.w, cur.w) * 7, today = cur.days.includes(day);
+    const b0 = Math.min(cur.b || 0, total - 3), done = b0 + cur.days.length;
+    let gone = diff(cur.from, day) - (cur.off || 0);
+    if (state && state.pause) for (let k = cur.from; k < day; k = addDays(k, 1)) if (pauseOn(state, k)) gone--;
+    gone = Math.max(0, gone);
+    const no = Math.min(total, done + (today ? 0 : 1)), a = (no - 1) / total * orig, b = no / total * orig;
+    return {
+      goal: cur.w < skill.w ? skill.stages[cur.w - 1] : skill.goal, stage: cur.w < skill.w,
+      total, done, today, no, left: total - 1 - b0 - gone,
+      behind: Math.max(0, gone - (cur.days.length - (today ? 1 : 0))),
+      steps: skill.steps.filter(([f, t]) => f - 1 < b - 1e-9 && t > a + 1e-9).map(x => x[2])
+    };
+  }
+  /* Drei Tage mehr, gerechnet ab heute, auch wenn der Zeitraum schon länger um ist. */
+  function skillMore(cur, skill, day, state) {
+    cur.x = 3; const q = skillState(cur, skill, day, state); if (q.left < 2) cur.off = (cur.off || 0) + 2 - q.left;
+  }
+
+  /* Prüft eine Sicherung und übernimmt nur, was die App kennt. */
+  function clean(raw) {
+    if (!raw || typeof raw !== 'object' || raw.v !== 1 || !Array.isArray(raw.habits) || !raw.days || typeof raw.days !== 'object') throw new Error('Das ist keine Sicherung von Daily.');
+    const D = /^\d{4}-\d\d-\d\d$/, ID = /^[a-z0-9-]{1,40}$/i, s = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
+    const st = empty();
+    st.ready = !!raw.ready;
+    st.habits = raw.habits.filter(h => h && ID.test(h.id) && s(h.name, 60).trim()).map(h => ({
+      id: h.id, name: s(h.name, 60), anchor: s(h.anchor, 60), mini: s(h.mini, 60),
+      group: GROUPS.includes(h.group) ? h.group : 'tag', from: D.test(h.from) ? h.from : '2000-01-01', to: D.test(h.to) ? h.to : null, calm: D.test(h.calm) ? h.calm : null, check: D.test(h.check) ? h.check : null
+    }));
+    raw.habits.forEach(h => {
+      const o = h && Array.isArray(h.plan) && st.habits.find(x => x.id === h.id); if (!o) return;
+      const plan = h.plan.filter(p => p && D.test(p.from)).map(p => { const d = Array.isArray(p.d) ? [...new Set(p.d.filter(x => Number.isInteger(x) && x >= 0 && x < 7))].sort() : []; return { from: p.from, d: d.length && d.length < 7 ? d : null, n: !d.length && Number.isInteger(p.n) && p.n > 0 && p.n < 7 ? p.n : 0 }; }).sort((x, y) => x.from < y.from ? -1 : 1);
+      if (plan.length) o.plan = plan;
+    });
+    if (Array.isArray(raw.bundles)) st.bundles = raw.bundles.filter(b => b && ID.test(b.id) && s(b.name, 60).trim()).map(b => ({ id: b.id, name: s(b.name, 60), anchor: s(b.anchor, 60), group: GROUPS.includes(b.group) ? b.group : 'tag' }));
+    if (Array.isArray(raw.wish)) st.wish = raw.wish.filter(w => w && ID.test(w.id) && s(w.name, 60).trim()).map(w => {
+      const d = Array.isArray(w.d) ? [...new Set(w.d.filter(x => Number.isInteger(x) && x >= 0 && x < 7))].sort() : [];
+      return { id: w.id, name: s(w.name, 60), anchor: s(w.anchor, 60), mini: s(w.mini, 60), group: GROUPS.includes(w.group) ? w.group : 'tag', d: d.length && d.length < 7 ? d : null, n: !d.length && Number.isInteger(w.n) && w.n > 0 && w.n < 7 ? w.n : 0, ...(st.bundles.some(b => b.id === w.b) ? { b: w.b } : {}) };
+    });
+    raw.habits.forEach(h => { const o = h && st.bundles.some(b => b.id === h.b) && st.habits.find(x => x.id === h.id); if (o) o.b = h.b; });
+    st.snooze = D.test(raw.snooze) ? raw.snooze : null;
+    if (Array.isArray(raw.quit)) st.quit = raw.quit.filter(q => q && ID.test(q.id) && s(q.name, 60).trim() && D.test(q.from)).map(q => {
+      const map = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => D.test(k) && f(v)));
+      return { id: q.id, name: s(q.name, 60), mode: q.mode === 'anlass' ? 'anlass' : 'nie', from: q.from, to: D.test(q.to) ? q.to : null, why: s(q.why, 200), plan: s(q.plan, 120), what: s(q.what, 120),
+        max: Number.isInteger(q.max) && q.max > 0 && q.max < 32 ? q.max : 0, cost: Number.isInteger(q.cost) && q.cost > 0 && q.cost < 1e6 ? q.cost : 0,
+        d: map(q.d, v => v === 1 || v === 'a' || v === 'x'), t: map(q.t, v => typeof v === 'string' && v && v.length < 40), w: map(q.w, v => Number.isInteger(v) && v > 0 && v < 1000),
+        ev: (Array.isArray(q.ev) ? q.ev : []).filter(e => e && D.test(e.day)).map(e => ({ day: e.day, what: s(e.what, 60) })) };
+    });
+    if (Array.isArray(raw.pause)) st.pause = raw.pause.filter(p => p && D.test(p.from) && (!D.test(p.to) || p.to >= p.from)).map(p => ({ from: p.from, to: D.test(p.to) ? p.to : null }));
+    for (const [k, d] of Object.entries(raw.days)) {
+      if (!D.test(k) || !d || typeof d !== 'object') continue;
+      const o = { h: {} };
+      for (const [id, v] of Object.entries(d.h || {})) if (ID.test(id) && v) o.h[id] = v === 'mini' ? 'mini' : 1;
+      if (d.c && ID.test(d.c.id)) o.c = { id: d.c.id, ok: !!d.c.ok, swapped: !!d.c.swapped, done: !!d.c.done, feel: ['leicht', 'richtig', 'heftig'].includes(d.c.feel) ? d.c.feel : null, text: s(d.c.text, 500), good: [1, 2, 3].includes(d.c.good) ? d.c.good : null, first: !!d.c.first };
+      o.note = s(d.note, 1000); o.closed = !!d.closed; if (d.asked) o.asked = true;
+      st.days[k] = o;
+    }
+    for (const [k, m] of Object.entries(raw.screen || {})) if (D.test(k) && Number.isFinite(m) && m >= 0 && m <= 10080) st.screen[k] = Math.round(m);
+    const sk = raw.sk && typeof raw.sk === 'object' ? raw.sk : {}, ds = a => Array.isArray(a) ? [...new Set(a.filter(x => D.test(x)))].sort() : [];
+    if (sk.cur && ID.test(sk.cur.id) && [1, 2, 3].includes(sk.cur.w)) st.sk.cur = { id: sk.cur.id, w: sk.cur.w, x: sk.cur.x === 3 ? 3 : 0, from: D.test(sk.cur.from) ? sk.cur.from : null, days: ds(sk.cur.days) };
+    const int = (x, m) => Number.isInteger(x) && x > 0 && x <= m ? x : 0;
+    if (st.sk.cur) for (const [f, m] of [['b', 24], ['off', 3650]]) if (int(sk.cur[f], m)) st.sk.cur[f] = sk.cur[f];
+    if (Array.isArray(sk.log)) st.sk.log = sk.log.filter(l => l && ID.test(l.id) && D.test(l.to)).map(l => ({ id: l.id, to: l.to, ok: !!l.ok, days: ds(l.days), ...(int(l.b, 24) ? { b: l.b } : {}) }));
+    for (const [k, d] of Object.entries(sk.skip || {})) if (ID.test(k) && D.test(d)) st.sk.skip[k] = d;
+    const bg = raw.big && typeof raw.big === 'object' ? raw.big : {}, T = /^\d\d:\d\d$/;
+    if (bg.cur && ID.test(bg.cur.id)) st.big.cur = { id: bg.cur.id, on: D.test(bg.cur.on) ? bg.cur.on : null, time: T.test(bg.cur.time) ? bg.cur.time : '', who: s(bg.cur.who, 60) };
+    if (Array.isArray(bg.log)) st.big.log = bg.log.filter(l => l && ID.test(l.id) && D.test(l.to)).map(l => ({ id: l.id, to: l.to, ok: !!l.ok, who: s(l.who, 60), text: s(l.text, 500), good: [1, 2, 3].includes(l.good) ? l.good : null, first: !!l.first }));
+    st.backup = D.test(raw.backup) ? raw.backup : null;
+    return st;
+  }
+  return { season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
+});
