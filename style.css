@@ -1,15 +1,20 @@
 @font-face{font-family:Hanken;src:url(fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Ein festes, dunkles Farbklima: Das Bild gibt die Stimmung vor. */
-:root{color-scheme:dark;--bg:#17242b;--up:#20313a;--ink:#f4f6f5;--mute:#a9b8be;--line:#ffffff2e;--gold:#ffc97e;--red:#ff9a8a}
+:root{color-scheme:dark;--bg:#17242b;--bar:#0d181f;--up:#20313a;--ink:#f4f6f5;--mute:#a9b8be;--line:#ffffff2e;--gold:#ffc97e;--red:#ff9a8a}
 /* iOS zeichnet unter der Statusleiste noch einen weichen Rand. Mit etwas mehr Abstand bleibt die oberste Zeile scharf. */
 :root{--sat:calc(env(safe-area-inset-top,0px)*1.35)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 /* Wie eine App: nichts rutscht seitlich, kein Zoom, keine Scrollbalken, kein versehentliches Markieren. */
-html{background:var(--bg);overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y;scrollbar-width:none}
+/* Auf dem Home-Bildschirm macht iOS die App manchmal um die Statusleiste zu niedrig. Unter der Leiste bleibt dann ein Streifen, den iOS selbst mit der Farbe von html/body füllt.
+   Deshalb hat html die Farbe der Leiste, body keine eigene (sie würde gewinnen), und die Seitenfarbe liegt als feste Fläche dahinter. */
+html{background:var(--bar);overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y;scrollbar-width:none}
 body,#dlg{touch-action:pan-y;scrollbar-width:none}::-webkit-scrollbar{display:none}
 body{overflow-wrap:break-word;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,q,.qt{-webkit-user-select:text;user-select:text}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Hanken,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg)}
+body{margin:0;color:var(--ink);font:17px/1.45 Hanken,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+/* Ist die Seite so hoch wie der ganze Bildschirm, zieht iOS eine zu niedrige App wieder auf volle Höhe. */
+@media (display-mode:standalone){html{min-height:100vh;min-height:100lvh}}
 #app,#bg{max-width:520px;margin:auto}
 #app{position:relative;z-index:0;min-height:100vh;min-height:100dvh;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 #app.home{display:flex;flex-direction:column;padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
@@ -45,8 +50,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;bo
 .btn.o{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px #ffffffb0}
 .btn.t{background:none;color:var(--ink);min-height:46px;font-weight:500;margin-top:4px;padding-block:8px}
 .btn.bad{background:var(--red)}
-nav{position:fixed;inset:auto 0 0;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg)}
-.home+nav,.home nav{background:#0d181f}
+nav{position:fixed;inset:auto 0 0;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bar)}
 nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);padding:0 10px}
 nav button{min-height:56px;font-size:16px;color:var(--mute);font-weight:500}nav [aria-current]{color:var(--ink);font-weight:600}
 nav [aria-current] span{border-bottom:2px solid var(--gold);padding-bottom:3px}
