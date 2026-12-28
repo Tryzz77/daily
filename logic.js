@@ -206,11 +206,18 @@
     return pool.filter(c => last[c.id] === oldest);
   }
   /* Eigene Ideen: o.from = seit wann sie im Topf liegt. Erlebt ist sie, sobald sie danach geschafft wurde. */
-  const ownDone = (state, o) => Object.entries(state.days).some(([k, d]) => k >= o.from && d.c && d.c.done && d.c.id === o.id) || state.big.log.some(l => l.ok && l.id === o.id && l.to >= o.from);
+  function ownSeen(state) {
+    const last = {}, put = (id, k) => { if (!last[id] || last[id] < k) last[id] = k; };
+    for (const k in state.days) { const c = state.days[k].c; if (c && c.done) put(c.id, k); }
+    for (const l of state.big.log) if (l.ok) put(l.id, l.to);
+    return last;
+  }
+  const ownDone = (state, o, seen = ownSeen(state)) => seen[o.id] >= o.from;
   /* Liegt etwas Eigenes im Topf, zieht der Zufall es bei jeder dritten Tages-Challenge und bei jedem zweiten Erlebnis der Woche. Was gerade erst gezogen war, wartet etwas. */
   function pickOwn(state, day, big, notId, rnd) {
     const last = o => big ? state.big.log.some(l => l.id === o.id && l.to > addDays(day, -28)) : Object.keys(state.days).some(k => k < day && k > addDays(day, -7) && state.days[k].c && state.days[k].c.id === o.id);
-    const pool = (state.own || []).filter(o => !o.off && o.big === big && o.from <= day && o.id !== notId && !ownDone(state, o) && !last(o));
+    if (!(state.own || []).length) return null;
+    const seen = ownSeen(state), pool = state.own.filter(o => !o.off && o.big === big && o.from <= day && o.id !== notId && !ownDone(state, o, seen) && !last(o));
     return pool.length && rnd() < (big ? 1 / 2 : 1 / 3) ? pool[Math.floor(rnd() * pool.length)].id : null;
   }
   /* Schon gezogene Ideen bleiben im Hintergrund erhalten, damit das Album ihren Namen kennt. */
@@ -432,5 +439,5 @@
     st.split = D.test(raw.split) ? raw.split : null;
     return st;
   }
-  return { ownDone, dropOwn, AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
+  return { ownSeen, ownDone, dropOwn, AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
 });

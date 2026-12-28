@@ -183,14 +183,14 @@
   }
 
   /* ---------- Challenges ---------- */
-  const pot = () => st.own.filter(o => !o.off && !L.ownDone(st, o));
+  const pot = (seen = L.ownSeen(st)) => st.own.filter(o => !o.off && !L.ownDone(st, o, seen));
   function ownPage() {
-    const l = pot(), old = st.own.filter(o => !o.off && L.ownDone(st, o)), r = o => nav('oedit', esc(o.t), '', `${o.big ? 'Erlebnis der Woche' : 'Challenge'}, ${C.AREAS[o.area]}`, `data-id="${o.id}"`);
+    const seen = L.ownSeen(st), l = pot(seen), old = st.own.filter(o => !o.off && L.ownDone(st, o, seen)), r = o => nav('oedit', esc(o.t), '', `${o.big ? 'Erlebnis der Woche' : 'Challenge'}, ${C.AREAS[o.area]}`, `data-id="${o.id}"`);
     return page('Eigene Ideen', 'Was wolltest du schon lange mal machen? Wirf es in den Topf, und irgendwann zieht der Zufall es für dich.', `<section><h3>Im Topf</h3><div>${l.map(r).join('')}${goldRow('onew', 'Neue Idee')}</div></section>${old.length ? `<section><h3>Schon erlebt</h3><div>${old.map(r).join('')}</div></section>` : ''}`).replace('class="pg"', 'class="pg menu"');
   }
   function ownDialog() {
     const o = idea.id && st.own.find(x => x.id === idea.id), done = o && L.ownDone(st, o), chips = (a, l, v, n) => `<div class="chips" role="group" aria-label="${n}">${l.map(([x, t]) => `<button data-a="${a}" data-v="${x}" aria-pressed="${x === v}">${t}</button>`).join('')}</div>`;
-    dialog(`<label for="ot" style="margin-top:0">${o ? 'Deine Idee' : 'Neue Idee'}</label><input id="ot" maxlength="100" value="${esc(idea.t)}" placeholder="Zum Beispiel: Nachts Sterne schauen" autocomplete="off" enterkeyhint="done">
+    dialog(`<label for="ot" style="margin-top:0">${o ? 'Deine Idee' : 'Neue Idee'}</label><input id="ot" maxlength="100" value="${esc(idea.t)}" placeholder="Nachts Sterne schauen" autocomplete="off" enterkeyhint="done">
     <p class="lb">Wie groß ist sie?</p>${chips('obig', [['', 'Bis 30 Minuten'], ['1', 'Ein paar Stunden']], idea.big ? '1' : '', 'Größe')}<p class="mute" id="oh" style="margin-top:8px">${OWNH(idea.big)}</p>
     <p class="lb">Was steht im Vordergrund?</p>${chips('oarea', Object.entries(C.AREAS), idea.area, 'Bereich')}
     <button class="btn" style="margin-top:26px" data-a="osave">${o ? 'Speichern' : 'In den Topf'}</button>${done ? '<button class="btn o" data-a="oagain">Nochmal in den Topf</button>' : ''}${o ? '<button class="btn t" data-a="odel">Löschen</button>' : ''}<button class="btn t" data-a="shut">Abbrechen</button>`, o ? 'Idee ändern' : 'Neue Idee');
@@ -629,7 +629,7 @@
     grp(b) { const g = b.dataset.v; openG.set(g, !isOpen(g)); render(); },
     /* Abhaken auf dem Start. Danach rückt das Nächste nach, ein doppelter Tipp soll es nicht gleich mit abhaken. */
     quick(b) { const v = b.dataset.v, id = b.dataset.id, t = v === 'hab' ? alive(id)?.name : v === 'ttick' ? todo(id)?.t : ''; if (performance.now() < hold) return; hold = performance.now() + 600; const k = L.today(), was = day(k).h[id]; A[v](b);
-      if (t) toast(`Geschafft: ${t}`, 0, () => { if (v === 'hab') { if (was) day(k).h[id] = was; else delete day(k).h[id]; } else if (todo(id)?.done) L.todoTick(st, id, k, newId()); }); },
+      if (t) toast(`✓ ${t}`, 0, () => { if (v === 'hab') { if (was) day(k).h[id] = was; else delete day(k).h[id]; } else if (todo(id)?.done) L.todoTick(st, id, k, newId()); }); },
     undo() { const f = undo; if (!f) return; f(); save(); if ($('#dlg').hidden) render(); toast('Rückgängig gemacht'); },
     onew() { idea = { t: '', big: false, area: '' }; ownDialog(); $('#ot').focus(); }, oedit(b) { const { id, t, big, area } = st.own.find(o => o.id === b.dataset.id); idea = { id, t, big, area }; ownDialog(); },
     obig(b) { idea.big = !!b.dataset.v; press(b); $('#oh').textContent = OWNH(idea.big); }, oarea(b) { idea.area = b.dataset.v; press(b); },
