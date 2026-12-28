@@ -21,11 +21,14 @@
   /* Fotos liegen getrennt in IndexedDB, weil localStorage dafür zu klein ist. */
   const Photos = {
     db: null, keys: new Set(),
-    open() { return this.db ||= new Promise((ok, no) => { const r = indexedDB.open('daily', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); },
-    async run(mode, f) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction('fotos', mode), q = f(t.objectStore('fotos')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); },
+    /* iOS trennt die Verbindung manchmal, während Daily im Hintergrund liegt. Dann wird sie beim nächsten Zugriff neu aufgebaut. */
+    open() { return this.db ||= new Promise((ok, no) => { const r = indexedDB.open('daily', 1), off = () => { this.db = null; }; r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => { r.result.onclose = off; r.result.onversionchange = () => { r.result.close(); off(); }; ok(r.result); }; r.onerror = () => { off(); no(r.error); }; }); },
+    async tx(mode) { try { return (await this.open()).transaction('fotos', mode); } catch { this.db = null; return (await this.open()).transaction('fotos', mode); } },
+    async run(mode, f) { const t = await this.tx(mode); return new Promise((ok, no) => { const q = f(t.objectStore('fotos')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); },
     async load() { try { this.keys = new Set(await this.run('readonly', s => s.getAllKeys())); } catch { } },
     get(k) { return this.run('readonly', s => s.get(k)); },
-    async all() { const o = {}; for (const k of this.keys) if (k[0] !== 'v') o[k] = await this.get(k); return o; },
+    /* Alle Bilder in einem Zug, ohne Videos */
+    async all() { const ks = [...this.keys].filter(k => k[0] !== 'v'), o = {}; if (ks.length) await this.run('readonly', s => { ks.forEach(k => { s.get(k).onsuccess = e => { if (e.target.result) o[k] = e.target.result; }; }); }); return o; },
     async put(k, data) { await this.run('readwrite', s => s.put(data, k)); this.keys.add(k); },
     async del(k) { await this.run('readwrite', s => s.delete(k)); this.keys.delete(k); },
     /* Ein Video liegt neben seinem Vorschaubild: 's-…' ist immer ein Bild, 'v-…' der Film dazu. */
@@ -55,9 +58,9 @@
   const skill = id => SKILLS.find(s => s.id === id), weeks = n => n === 1 ? '1 Woche' : n + ' Wochen', aim = (s, w) => w < s.w ? s.stages[w - 1] : s.goal;
   const newId = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const date = (k, o) => L.parse(k).toLocaleDateString('de-DE', o), long = k => date(k, { weekday: 'long', day: 'numeric', month: 'long' }), short = k => date(k, { weekday: 'short', day: 'numeric', month: 'numeric' });
-  const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 : ''}` : `${m} min`;
+  const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
   const inWeek = (k, now) => k === now ? 'Heute' : k === L.addDays(now, 1) ? 'Morgen' : date(k, { weekday: 'long' });
-  let tt; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2600); }
+  let tt; function toast(t, ms = 2600) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), ms); }
   const skyNow = () => L.skyAt();
   const seed = k => L.hash(k) % 900 + 3, skyOf = k => ['dawn', 'day', 'dusk'][L.hash('sky' + k) % 3];
   const isDone = h => !!day(L.today()).h[h.id], ORDER = { muss: 0, kann: 1, '': 2 };
@@ -211,7 +214,7 @@
   /* Eine Zeile, die weiterführt */
   const nav = (a, l, r, sub, x = '') => `<button class="row nx" data-a="${a}" ${x}><span>${l}${sub ? `<small>${sub}</small>` : ''}</span>${r ? `<span class="mute">${r}</span>` : ''}${CHEV}</button>`;
   const to = (p, l, r, sub, id) => nav('page', l, r, sub, `data-v="${p}"${id ? ` data-id="${id}"` : ''}`);
-  const thisWeek = () => wk || L.monday(L.today()), wdays = m => [0, 1, 2, 3, 4, 5, 6].map(i => L.addDays(m, i)), upTo = m => { const e = L.addDays(m, 6), n = L.today(); return e < n ? e : n; };
+  const thisWeek = () => wk || (tab === 'start' && rb) || L.monday(L.today()), wdays = m => [0, 1, 2, 3, 4, 5, 6].map(i => L.addDays(m, i)), upTo = m => { const e = L.addDays(m, 6), n = L.today(); return e < n ? e : n; };
   const span = m => `${date(m, { day: 'numeric', month: 'short' })} bis ${date(L.addDays(m, 6), { day: 'numeric', month: 'short' })}`;
   const SAY = { d: 'geschafft', m: 'zum Teil', x: 'ausgelassen', o: 'offen', f: 'frei', z: 'kommt noch', s: 'Ausrutscher', '': 'noch nicht dabei' };
   const mk = c => `<i class="mk ${c || 'n'}"></i>`;
@@ -260,7 +263,7 @@
   function paintWeek() { const m = rb, now = L.today(); setTimeout(() => { const e = $('#rbp'); if (!e || e.querySelector('canvas')) return; e.prepend(Scene.pano(MOOD[+m.slice(5, 7) - 1], seed(m), L.season(m), L.season(L.addDays(m, 6)), wdays(m).map(k => k > now || k < L.firstDay(st) ? null : L.view(st, k)), 960, 760)); }, 0); }
 
   /* ---------- Unterseiten von Woche und Mehr ---------- */
-  const page = (t, sub, html, extra = '') => { const p = pages.at(-2), up = p ? PAGES[p.p].name(p.id) : tab === 'habits' && at.habits === 'woche' ? thisWeek() === L.monday(L.today()) ? 'Diese Woche' : 'Woche' : AREA[tab]; return `<div class="top"><div class="head"><button class="back" data-a="back"><i class="chev" aria-hidden="true"></i><span>${esc(up)}</span></button>${extra}</div><h2 style="margin-top:8px;overflow-wrap:anywhere">${t}</h2>${sub ? `<p class="mute" style="margin-top:4px">${sub}</p>` : ''}</div><div class="pg">${html}</div>`; };
+  const page = (t, sub, html, extra = '') => { const p = pages.at(-2), up = p ? PAGES[p.p].name(p.id) : tab === 'habits' && at.habits === 'woche' ? thisWeek() === L.monday(L.today()) ? 'Diese Woche' : 'Woche' : tab === 'start' && rb ? 'Rückblick' : AREA[tab]; return `<div class="top"><div class="head"><button class="back" data-a="back"><i class="chev" aria-hidden="true"></i><span>${esc(up)}</span></button>${extra}</div><h2 style="margin-top:8px;overflow-wrap:anywhere">${t}</h2>${sub ? `<p class="mute" style="margin-top:4px">${sub}</p>` : ''}</div><div class="pg">${html}</div>`; };
   const alive = id => st.habits.find(h => h.id === id), bundle = id => st.bundles.find(b => b.id === id), inB = id => st.habits.filter(h => !h.to && h.b === id);
   const hrow = h => { const r = rhythm(h); return nav('habit', esc(h.name), h.calm ? 'Läuft allein' : r === 'Täglich' ? '' : r.replace('-mal pro Woche', '× pro Woche'), '', `data-id="${h.id}"`); };
   const PAGES = {
@@ -283,7 +286,7 @@
       const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone, sw = (v, t) => `<button class="row nx" data-a="area" data-v="${v}" aria-pressed="${has(v)}"><span>${AREA[v]}<small>${t}</small></span><span class="sw"><i></i></span></button>`;
       const ps = [['c', 'challenges'], ['h', 'habits']].filter(x => has(x[1]));
       return page('Einstellungen', '', `<section><h3>Bereiche</h3>${sw('challenges', 'Tag, Woche, Skill, Album')}${sw('todos', 'Heute, Demnächst, Listen')}${sw('habits', 'Heute, Woche, Ablegen')}</section>${ps.length ? `<section><h3>Pause</h3>${ps.map(([a, v]) => pauseRow(a, AREA[v])).join('')}</section>` : ''}
-        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.11</p>`).replace('class="pg"', 'class="pg menu"');
+        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.11.1</p>`).replace('class="pg"', 'class="pg menu"');
     } },
     bundle: { name: id => bundle(id)?.name, ok: id => bundle(id) && inB(id).length, html(id) { const b = bundle(id); return page(esc(b.name), ['Bündel', GS[b.group], esc(b.anchor)].filter(Boolean).join(', '), `<div style="margin-top:22px">${inB(id).map(hrow).join('')}</div><button class="btn o" style="margin-top:24px" data-a="bedit" data-id="${id}">Bündel ändern</button>`); } },
     wish: { name: () => 'Warteliste', ok: () => st.wish.length, html: () => page('Warteliste', 'Drei Habits bauen gleichzeitig auf. Läuft einer, schlägt Daily den nächsten vor.', `<div style="margin-top:22px">${st.wish.map(w => nav('wopen', esc(w.name), GS[w.group], w.b ? esc(bundle(w.b)?.name) : '', `data-id="${w.id}"`)).join('')}</div><button class="btn o" style="margin-top:24px" data-a="wall">Alle jetzt starten</button>`) },
@@ -325,7 +328,7 @@
   async function snap(key, f) {
     const isFilm = f.type ? f.type.startsWith('video/') : /\.(mov|mp4|m4v|webm)$/i.test(f.name);
     if (isFilm && f.size > MAXMB * 1048576) return toast('Das Video ist zu groß. Nimm höchstens 30 Sekunden');
-    toast('Wird gespeichert …'); const open = !$('#dlg').hidden;
+    toast('Wird gespeichert …', 60000); const open = !$('#dlg').hidden;
     try {
       if (isFilm) await Photos.putShot(key, await Photos.still(f), { type: f.type || 'video/mp4', buf: await f.arrayBuffer() }); else await Photos.putShot(key, await Photos.shrink(f));
     } catch (e) { return toast(e?.name === 'QuotaExceededError' ? 'Der Speicher ist voll' : isFilm ? 'Das Video ließ sich hier nicht speichern' : 'Das Foto ließ sich hier nicht speichern'); }
@@ -370,7 +373,7 @@
       if (q.from > k) return `<section class="qc">${nav('qopen', esc(q.name), '', `Ab ${long(q.from)}`, `data-id="${q.id}"`)}</section>`;
       const r = L.quitRun(q, k), s = L.quitStat(q, k), more = [r.n < s.free ? `insgesamt ${freeDays(s.free)}` : '', s.saved ? `${euro(s.saved)} gespart` : ''].filter(Boolean).join(', ');
       return `<section class="qc"><button class="run" data-a="qopen" data-id="${q.id}"><span><span class="mute">${esc(q.name)}</span><span class="big"><b>${r.n}</b> ${r.n === 1 ? 'Tag' : 'Tage'} ${without(q)}</span></span>${CHEV}</button>
-        <div class="fest"><i style="width:${r.n / r.next * 100}%"></i></div><p class="mute" style="margin-top:8px">${r.last === k ? 'Morgen beginnt ein neuer freier Tag.' : `Seit ${date(r.since, { day: 'numeric', month: 'long', ...(r.since.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) })}, noch ${r.next - r.n} bis ${r.next} Tage.`}${more ? `<br>${more[0].toUpperCase() + more.slice(1)}.` : ''}</p>
+        <div class="fest"><i style="width:${r.n / r.next * 100}%"></i></div><p class="mute" style="margin-top:8px">${r.last === k ? 'Morgen beginnt ein neuer freier Tag.' : `Seit ${date(r.since, { day: 'numeric', month: 'long', ...(r.since.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) })}. ${r.n ? `Nächstes Ziel: ${r.next} Tage, noch ${r.next - r.n}` : `Erstes Ziel: ${r.next} Tage`}.`}${more ? `<br>${more[0].toUpperCase() + more.slice(1)}.` : ''}</p>
         ${s.open.length ? `<div class="note"><p>${s.open.length === 1 ? 'Ein Tag ist' : s.open.length + ' Tage sind'} noch offen.</p><button class="btn o" data-a="qfill" data-id="${q.id}">${s.open.length === 1 ? 'War frei' : 'Waren alle frei'}</button></div>` : ''}${qseg({ ...q, name: 'Heute' }, k)}<button class="btn t" data-a="urge" data-id="${q.id}">Ich habe gerade Lust darauf</button></section>`; };
     return top(qs.length ? '<button class="lnk" data-a="qnew">Hinzufügen</button>' : '') + `<div class="pg">${qs.length ? qs.map(card).join('') : '<p style="margin-top:24px">Hier siehst du, wie lange du schon ohne etwas auskommst, zum Beispiel ohne Rauchen oder Alkohol.</p><button class="btn o" style="margin-top:20px" data-a="qnew">Etwas ablegen</button>'}</div>`;
   }
@@ -576,14 +579,19 @@
   let incoming = null;
   const PK = /^(?:[cb]-\d{4}-\d\d-\d\d|s-[a-z0-9-]{1,40}-\d{4}-\d\d-\d\d-[0-3])$/i, PV = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
   function marked() { st.backup = L.today(); save(); render(); toast('Sicherung gespeichert'); }
+  let ready = null;
   async function exportData() {
-    await photosReady;
-    const text = JSON.stringify({ ...st, backup: L.today(), fotos: await Photos.all() }), name = `daily-sicherung-${L.today()}.json`;
-    try { const file = new File([text], name, { type: 'application/json' }); if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return marked(); } } catch (e) { if (e.name === 'AbortError') return; }
+    await photosReady; let fotos; try { fotos = await Photos.all(); } catch { return toast('Die Fotos ließen sich nicht lesen'); }
+    const text = JSON.stringify({ ...st, backup: L.today(), fotos }), name = `daily-sicherung-${L.today()}.json`;
+    try { const file = new File([text], name, { type: 'application/json' }); if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { ready = file; await navigator.share({ files: [file] }); return marked(); } } catch (e) { if (e.name === 'AbortError') return;
+      /* Hat das Packen vieler Fotos zu lange gedauert, will iOS das Teilen mit einem neuen Tipp bestätigt haben. */
+      if (e.name === 'NotAllowedError' && ready) return dialog('<h2>Deine Sicherung ist fertig.</h2><p style="margin-top:10px">Leg sie zum Beispiel in „Dateien“ ab.</p><button class="btn" data-a="expgo">Jetzt speichern</button><button class="btn t" data-a="shut">Abbrechen</button>', 'Sicherung'); }
     if (framed()) { try { await navigator.clipboard.writeText(text); toast('Als Text kopiert, füg ihn in eine Notiz ein'); } catch { toast('In der Vorschau geht das leider nicht'); } return; }
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); marked();
   }
-  const choose = (accept, f) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && f(i.files[0]); i.click(); };
+  /* Das Feld hängt in der Seite, sonst räumt Safari es weg, während noch die Kamera offen ist. */
+  let picker = null;
+  const choose = (accept, f) => { picker?.remove(); const i = picker = document.createElement('input'); i.type = 'file'; i.accept = accept; i.hidden = true; i.onchange = () => { const x = i.files[0]; i.remove(); if (x) f(x); }; document.body.append(i); i.click(); };
   function importData() {
     dialog(`<h2>Sicherung einspielen</h2><button class="btn" data-a="impfile">Datei wählen</button><label for="it">Oder den kopierten Text einfügen</label><textarea id="it" placeholder="Text aus deiner Notiz"></textarea><button class="btn o" data-a="imptext">Text einspielen</button><button class="btn t" data-a="shut">Abbrechen</button>`, 'Sicherung einspielen');
   }
@@ -689,14 +697,14 @@
     cinfo() { const c = day(L.today()).c, x = chal(c.id); dialog(`<p class="mute">Challenge des Tages</p><h2 style="margin-top:4px">${x.t}</h2><p style="margin-top:10px">${x.tip}</p><button class="btn" data-a="cdone">Geschafft</button><button class="btn t" data-a="shut">Schließen</button>`, x.t); },
     cswap() { why('Dann zieht der Zufall eine andere. Das geht einmal am Tag.', 'cswapok', ['Es passt nicht in meinen Tag', 'Mein Körper macht das nicht mit', 'Dafür fehlt mir etwas']); },
     cswapok() { const k = L.today(), c = day(k).c; shut(); c.id = L.pick(st, C, SKILLS, k, c.id); c.swapped = true; c.ok = false; save(); render(); },
-    cdone() { const k = L.today(), c = day(k).c; c.ok = c.done = true; save(); if (!$('#dlg').hidden) shut(); render(); setTimeout(() => { if ($('#dlg').hidden) { memo = { kind: 'c', day: k }; memoDialog(); } }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1700); },
+    cdone() { const k = L.today(), c = day(k).c; c.ok = c.done = true; save(); if (!$('#dlg').hidden) shut(); render(); setTimeout(() => { /* nur wenn niemand inzwischen woanders ist */ if ($('#dlg').hidden && tab === 'challenges' && at.challenges === 'heute' && !pages.length && st.days[k]?.c?.done) { memo = { kind: 'c', day: k }; memoDialog(); } }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1700); },
     cundo() { keepMemo(); const c = st.days[memo.day].c; shut(); c.done = false; c.feel = c.good = null; save(); render(); },
     cmemo() { memo = { kind: 'c', day: L.today() }; memoDialog(); }, bmemo(b) { memo = { kind: 'b', day: b.dataset.k }; memoDialog(); }, medit(b) { memo = { kind: b.dataset.v, day: b.dataset.k }; memoDialog(); },
     mset(b) { keepMemo(); const m = memoOf(), v = b.dataset.f === 'good' ? +b.dataset.v : b.dataset.v; m[b.dataset.f] = m[b.dataset.f] === v ? null : v; save(); memoDialog(); },
     mfirst() { keepMemo(); const m = memoOf(); m.first = !m.first; save(); memoDialog(); },
     mok() { keepMemo(); shut(); render(); toast('Festgehalten'); },
     mfoto() { keepMemo(); const key = memo.kind + '-' + memo.day; choose('image/*', async f => { try { await Photos.put(key, await Photos.shrink(f)); if (memo) memoDialog(); } catch { toast('Das Foto ließ sich hier nicht speichern'); } }); },
-    async mfotox() { keepMemo(); try { await Photos.del(memo.kind + '-' + memo.day); } catch { } memoDialog(); },
+    async mfotox() { keepMemo(); try { await Photos.del(memo.kind + '-' + memo.day); } catch { } if (memo) memoDialog(); },
     big() { bigDialog(); }, bon(b) { keepBig(); st.big.cur.on = b.dataset.k; save(); bigDialog(); },
     bset() { keepBig(); if (!st.big.cur.on) return toast('Wähl noch einen Tag aus'); save(); const on = st.big.cur.on; shut(); render(); toast(`${inWeek(on, L.today())} ist es so weit`); },
     bno() { why('Nur dann zieht der Zufall ein anderes Erlebnis. Keine Lust zählt nicht.', 'bswap', ['Mein Körper macht das nicht mit', 'Bei mir in der Gegend geht das nicht', 'Das Geld fehlt gerade', 'Das kenne ich schon']); },
@@ -764,7 +772,7 @@
     skno() { why('Nur dann zieht der Zufall eine andere. Keine Lust zählt nicht.', 'skswap', ['Mir fehlt das Material', 'Mein Körper macht das nicht mit', 'Bei mir fehlt der Platz oder die Zeit', 'Das kann ich schon']); },
     skswap() { const c = st.sk.cur; st.sk.skip[c.id] = L.today(); if (c.days.length) drop(); shut(); A.skdraw(); },
     skwin() { const c = st.sk.cur; st.sk.log.push({ id: c.id, to: L.today(), ok: true, days: c.days, ...(c.b ? { b: c.b } : {}) }); st.sk.cur = null; shut(); save(); render(); dialog(`<h2>Du kannst es.</h2><p style="margin-top:10px">„${skill(c.id).t}“ steht jetzt in deinem Album. Zeig es jemandem, bevor du die nächste aufdeckst.</p>${wayOf({ id: c.id, day: L.today() })}<button class="btn" data-a="shut">Weiter</button>`, 'Geschafft'); },
-    export: exportData, import: importData, impfile: readFile, imptext() { readBackup($('#it').value.trim()); },
+    export: exportData, async expgo() { try { await navigator.share({ files: [ready] }); } catch (e) { return e.name === 'AbortError' ? undefined : toast('Das hat nicht geklappt'); } ready = null; shut(); marked(); }, import: importData, impfile: readFile, imptext() { readBackup($('#it').value.trim()); },
     async doimport() { const x = incoming; incoming = null; st = L.adopt(x.st, L.today()); save(); shut(); await photosReady;
       /* Videos stehen nicht in der Datei. Liegt der passende Film noch auf dem Gerät, bleibt er. */
       const films = []; for (const [k, v] of x.fotos) if (k[0] === 's' && film(k)) try { if (await Photos.get(k) === v) films.push(['v' + k.slice(1), await Photos.get('v' + k.slice(1))]); } catch { }
@@ -772,18 +780,24 @@
     wipe() { ask('Wirklich alles löschen?', 'Alle Habits, To-dos, Erlebnisse und Fotos verschwinden von diesem Gerät. Ohne Sicherung kommen sie nicht zurück.', 'Alles löschen', 'dowipe', 1); },
     async dowipe() { st = L.adopt(L.empty(), L.today()); picked = new Set([0, 2, 5]); save(); shut(); await Photos.clear(); go('start'); }
   };
-  const closeSafely = () => { keepMemo(); keepLate(); if ($('#note')) { day(stamp.slice(0, 10)).note = $('#note').value.trim(); save(); } if ($('#bt')) { keepBig(); save(); } if (td) storeTodo(); shut(); render(); };
+  /* Angefangenes sichern, auch wenn iOS Daily im Hintergrund beendet */
+  const keepAll = () => { keepMemo(); keepLate(); if ($('#note')) { day(stamp.slice(0, 10)).note = $('#note').value.trim(); save(); } if ($('#bt')) { keepBig(); save(); } };
+  const closeSafely = () => { keepAll(); if (td) storeTodo(); shut(); render(); };
 
   document.addEventListener('click', e => { if (e.target.id === 'dlg') return closeSafely(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (stamp && !stamp.startsWith(L.today()) && !['tab', 'shut', 'mok', 'tsave'].includes(b.dataset.a)) { closeSafely(); return toast('Ein neuer Tag hat begonnen'); } A[b.dataset.a](b); });
   document.addEventListener('change', e => { if (e.target.id !== 'fb') return; const v = e.target.value; $('#fbw').hidden = v !== '+'; $('#fgw').hidden = !!v && v !== '+'; });
   document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'tf') { draft = $('#tq').value; A.tadd(); } });
   document.addEventListener('input', e => { if (e.target.id === 'tq') draft = e.target.value; });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'tt' && !e.isComposing) { e.preventDefault(); return A.tsave(); } if ($('#dlg').hidden) return; if (e.key === 'Escape') closeSafely(); if (e.key === 'Tab') { const f = [...$('#dlg').querySelectorAll('button:not(:disabled),input,select,textarea')], a = document.activeElement; if (e.shiftKey && (a === f[0] || a === $('#dlg').firstChild)) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { keepMemo(); keepLate(); return; } if ($('#dlg').hidden && stamp !== L.today() + skyNow() && !/TEXTAREA|INPUT/.test(document.activeElement?.tagName)) render(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return keepAll(); if ($('#dlg').hidden && stamp !== L.today() + skyNow() && !/TEXTAREA|INPUT/.test(document.activeElement?.tagName)) render(); });
   /* Ist Daily doppelt offen, zählt der neueste Stand. */
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { st = L.adopt(L.clean(JSON.parse(e.newValue)), L.today()); if ($('#dlg').hidden) render(); } catch { } });
 
   render();
   photosReady.then(() => { if (Photos.keys.size && at.challenges === 'album' && $('#dlg').hidden) render(); });
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed()) navigator.serviceWorker.register('sw.js').catch(() => { });
+  /* Eine neue Version lädt im Hintergrund. Hat noch niemand getippt, zeigt Daily sie sofort, sonst beim nächsten Öffnen. */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed()) {
+    const sw = navigator.serviceWorker, had = !!sw.controller; let used = false; ['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => { used = true; }, { once: true, capture: true }));
+    sw.addEventListener('controllerchange', () => { if (had && !used && $('#dlg').hidden) location.reload(); }); sw.register('sw.js').catch(() => { });
+  }
 })();

@@ -7,7 +7,7 @@ Drei getrennte Bereiche für den Alltag: Challenges, To-dos und Habits, dazu ein
 - `challenges.js`, `skills.js`: Inhalte
 - `scene.js`: Panorama, Nebel und Lichter auf Canvas. Farben und Pflanzen je Jahreszeit stehen oben in `P`, `LAND`, `LEAF`
 - Jahreszeit und Tageslicht rechnen `season` und `skyAt` in `logic.js`
-- `sw.js`: Offline-Betrieb. Neue Dateien dort in `FILES` eintragen und `CACHE` hochzählen.
+- `sw.js`: Offline-Betrieb, startet immer aus dem Zwischenspeicher. Neue Dateien dort in `FILES` eintragen. Bei jeder Änderung die Version in `app.js` und `CACHE` gemeinsam erhöhen, sonst bekommt niemand das Update.
 
 Alle Einträge liegen nur im Speicher des jeweiligen Browsers (`localStorage`, Fotos und Videos in IndexedDB). Beim Ändern des Formats muss `clean` in `logic.js` alte Stände weiter lesen können.
 
