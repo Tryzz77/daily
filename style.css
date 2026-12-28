@@ -148,3 +148,9 @@ nav div{padding:0 4px}
 .rbq{display:flex;align-items:center;gap:18px}.rbq>b{flex:none;white-space:nowrap;font-size:84px;font-weight:300;letter-spacing:-.04em;line-height:1;color:var(--gold)}.rbq h3{font-size:22px;font-weight:500}
 .nts{margin:8px 0 0}.nts div{display:grid;grid-template-columns:44px minmax(0,1fr);border-top:1px solid var(--line);padding:12px 0}.nts dt{color:var(--mute)}.nts dd{margin:0}
 .rb .nx small{white-space:normal}.dts{display:grid;grid-template-columns:repeat(7,12px);gap:5px;align-items:center;justify-items:center}.dts .mk{width:12px;height:12px}.dts .mk.f{width:6px}.dts .mk.z{width:4px;height:4px}
+/* Dein Weg: Aufnahmen zu einem Skill */
+.way{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.lst .way{grid-column:1/-1;margin-top:0}
+.shot{font-size:14px;color:var(--mute);text-align:center}.shot .ph{display:grid;place-items:center;position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#ffffff14;margin-bottom:6px;font-size:28px;font-weight:300;color:var(--ink)}
+.shot img,.lst .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}.shot.cur{color:var(--ink)}.shot.cur .ph{box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold)}.shot:disabled{cursor:default}.shot:disabled .ph{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.play{position:absolute;right:7px;bottom:7px;width:26px;height:26px;border-radius:50%;background:#0c1820b3}.play:after{content:"";position:absolute;left:10px;top:7px;border:solid #0000;border-width:6px 0 6px 9px;border-left-color:var(--ink)}
+.shotbig{margin:0 0 18px;border-radius:12px;overflow:hidden;background:#0d181f;display:grid;place-items:center;min-height:200px}.shotbig img,.shotbig video{display:block;max-width:100%;max-height:56vh}.shotbig video{width:100%}

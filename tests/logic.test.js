@@ -290,3 +290,12 @@ test('Rückblick: nur diese Woche zählt, offene Tage gelten nicht als frei', ()
   assert.deepEqual(r.notes, [{ day: '2026-12-21', text: 'gut' }]); assert.equal(r.todos, 1); assert.equal(r.lived.length, 1); assert.equal(r.screen, 100); assert.equal(r.before, 130);
   assert.equal(r.quits[0].week, 2); assert.equal(r.quits[0].run.n, 4);
 });
+test('Aufnahme der Woche folgt dem Plan', () => {
+  const sk = SK.find(s => s.w === 3), from = '2026-07-01', at = (cur, n, st) => { const k = L.addDays(from, n); return L.skillWeek(cur, L.skillState(cur, sk, k, st)); };
+  const cur = { id: sk.id, w: 3, x: 0, from, days: [] };
+  assert.deepEqual([0, 3, 4, 6, 7, 11, 14, 20].map(n => { const w = at(cur, n); return [w.now, w.late]; }), [[1, false], [1, false], [1, true], [1, true], [2, false], [2, true], [3, false], [3, true]]);
+  assert.deepEqual(at(cur, 40), { first: 1, now: 3, late: true }); // Zeit ist um
+  const st = L.empty(); st.pause = [{ from: L.addDays(from, 2), to: L.addDays(from, 6), a: 'c' }]; assert.equal(at(cur, 8, st).now, 1); // Pause zählt nicht mit
+  assert.deepEqual(at({ ...cur, b: 8 }, 0), { first: 2, now: 2, late: false }); // macht in Woche 2 weiter
+  const more = { ...cur, w: 1 }; L.skillMore(more, sk, L.addDays(from, 9)); assert.deepEqual([at(more, 9).now, at(more, 9).late], [1, true]);
+});

@@ -25,15 +25,29 @@
     async run(mode, f) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction('fotos', mode), q = f(t.objectStore('fotos')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); },
     async load() { try { this.keys = new Set(await this.run('readonly', s => s.getAllKeys())); } catch { } },
     get(k) { return this.run('readonly', s => s.get(k)); },
-    async all() { const o = {}; for (const k of this.keys) o[k] = await this.get(k); return o; },
+    async all() { const o = {}; for (const k of this.keys) if (k[0] !== 'v') o[k] = await this.get(k); return o; },
     async put(k, data) { await this.run('readwrite', s => s.put(data, k)); this.keys.add(k); },
     async del(k) { await this.run('readwrite', s => s.delete(k)); this.keys.delete(k); },
+    /* Ein Video liegt neben seinem Vorschaubild: 's-…' ist immer ein Bild, 'v-…' der Film dazu. */
+    async putShot(k, img, film) { const v = 'v' + k.slice(1); await this.run('readwrite', s => { s.put(img, k); return film ? s.put(film, v) : s.delete(v); }); this.keys.add(k); film ? this.keys.add(v) : this.keys.delete(v); },
+    async delShot(k) { const v = 'v' + k.slice(1); await this.run('readwrite', s => { s.delete(k); return s.delete(v); }); this.keys.delete(k); this.keys.delete(v); },
     async clear() { this.keys.clear(); try { await this.run('readwrite', s => s.clear()); } catch { } },
     /* Der Speicher hält nur Schlüssel. Ein Bild wird erst geholt, wenn es in Sicht kommt. */
     eye: 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { Photos.eye.unobserve(e.target); Photos.fill(e.target); } }), { rootMargin: '300px' }) : null,
     async fill(i) { try { const d = await this.get(i.dataset.ph); if (d) i.src = d; } catch { } },
     watch(root) { root.querySelectorAll('img[data-ph]:not([src])').forEach(i => this.eye ? this.eye.observe(i) : this.fill(i)); },
-    async shrink(file) { const u = URL.createObjectURL(file); try { const i = new Image(); i.src = u; await i.decode(); const f = Math.min(1, 1200 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * f); c.height = Math.round(i.naturalHeight * f); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .78); } finally { URL.revokeObjectURL(u); } }
+    async shrink(file) { const u = URL.createObjectURL(file); try { const i = new Image(); i.src = u; await i.decode(); const f = Math.min(1, 1200 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * f); c.height = Math.round(i.naturalHeight * f); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .78); } finally { URL.revokeObjectURL(u); } },
+    /* Vorschaubild aus einem Video. Kann der Browser es nicht abspielen, schlägt das fehl. */
+    async still(file) {
+      const u = URL.createObjectURL(file), v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto';
+      const wait = (n, ms) => new Promise((ok, no) => { v.addEventListener(n, () => ok(true), { once: true }); v.addEventListener('error', () => no(new Error('codec')), { once: true }); setTimeout(() => ok(false), ms); });
+      try {
+        const meta = wait('loadedmetadata', 15000); v.src = u; v.load(); if (!await meta) throw new Error('codec');
+        const seek = wait('seeked', 6000); v.currentTime = Math.min(1, (v.duration || 0) / 2); await seek; if (v.readyState < 2) await wait('loadeddata', 3000);
+        const f = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight, 1)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * f) || 300; c.height = Math.round(v.videoHeight * f) || 400;
+        const g = c.getContext('2d'); g.fillStyle = '#20313a'; g.fillRect(0, 0, c.width, c.height); if (v.readyState >= 2) g.drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .78);
+      } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); }
+    }
   };
   const photosReady = Photos.load();
   const day = k => st.days[k] || (st.days[k] = { h: {}, note: '', closed: false });
@@ -269,19 +283,57 @@
       const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone, sw = (v, t) => `<button class="row nx" data-a="area" data-v="${v}" aria-pressed="${has(v)}"><span>${AREA[v]}<small>${t}</small></span><span class="sw"><i></i></span></button>`;
       const ps = [['c', 'challenges'], ['h', 'habits']].filter(x => has(x[1]));
       return page('Einstellungen', '', `<section><h3>Bereiche</h3>${sw('challenges', 'Tag, Woche, Skill, Album')}${sw('todos', 'Heute, Demnächst, Listen')}${sw('habits', 'Heute, Woche, Ablegen')}</section>${ps.length ? `<section><h3>Pause</h3>${ps.map(([a, v]) => pauseRow(a, AREA[v])).join('')}</section>` : ''}
-        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.10</p>`).replace('class="pg"', 'class="pg menu"');
+        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.11</p>`).replace('class="pg"', 'class="pg menu"');
     } },
     bundle: { name: id => bundle(id)?.name, ok: id => bundle(id) && inB(id).length, html(id) { const b = bundle(id); return page(esc(b.name), ['Bündel', GS[b.group], esc(b.anchor)].filter(Boolean).join(', '), `<div style="margin-top:22px">${inB(id).map(hrow).join('')}</div><button class="btn o" style="margin-top:24px" data-a="bedit" data-id="${id}">Bündel ändern</button>`); } },
     wish: { name: () => 'Warteliste', ok: () => st.wish.length, html: () => page('Warteliste', 'Drei Habits bauen gleichzeitig auf. Läuft einer, schlägt Daily den nächsten vor.', `<div style="margin-top:22px">${st.wish.map(w => nav('wopen', esc(w.name), GS[w.group], w.b ? esc(bundle(w.b)?.name) : '', `data-id="${w.id}"`)).join('')}</div><button class="btn o" style="margin-top:24px" data-a="wall">Alle jetzt starten</button>`) },
-    backup: { name: () => 'Sicherung', html: () => page('Sicherung', `Letzte Sicherung: ${st.backup ? date(st.backup, { day: 'numeric', month: 'long', year: 'numeric' }) : 'noch keine'}`, '<p style="margin-top:16px">Deine Einträge und Fotos liegen nur auf diesem Gerät. Speichere ab und zu eine Datei, zum Beispiel in „Dateien“.</p><button class="btn o" style="margin-top:22px" data-a="export">Sicherung speichern</button><button class="btn t" data-a="import">Sicherung einspielen</button>') },
-    how: { name: () => 'So funktioniert Daily', html: () => page('So funktioniert Daily', '', `<div class="txt"><p><b>Habits</b> sind Dinge, die du werden oder lassen willst. Die Festigkeit zeigt, wie sehr sie schon sitzen.</p><p><b>To-dos</b> hakst du ab, und sie sind weg. Was liegen bleibt, wandert auf den nächsten Tag. Nach drei Tagen fragt Daily, ob es noch wichtig ist. Mitteilungen kann Daily nicht schicken.</p><p><b>Challenges</b> zieht der Zufall: jeden Tag eine kleine, einmal pro Woche ein größeres Erlebnis und dazu ein Skill in 1 bis 3 Wochen. Tauschen geht nur, wenn etwas wirklich nicht möglich ist. Deine Rückmeldung bestimmt, wie viel dir der Zufall zutraut.</p><p>Das Bild zeigt, was du erlebst. In den drei Hütten brennt Licht, wenn du die Challenge geschafft, deinen Skill geübt oder das Erlebnis der Woche erlebt hast, und mit jedem Licht wird es klarer. Tageslicht und Jahreszeit laufen draußen mit.</p><p><b>Der Rückblick</b> steht jeden Sonntag oben im Start. Ein Habit hält, solange du ihn jede Woche zu mindestens 70 Prozent schaffst. Pausen zählen nicht mit.</p><p class="mute">Ein Tag endet bei Daily erst um 4 Uhr morgens.</p></div>`) },
+    backup: { name: () => 'Sicherung', html: () => page('Sicherung', `Letzte Sicherung: ${st.backup ? date(st.backup, { day: 'numeric', month: 'long', year: 'numeric' }) : 'noch keine'}`, '<p style="margin-top:16px">Deine Einträge und Fotos liegen nur auf diesem Gerät. Speichere ab und zu eine Datei, zum Beispiel in „Dateien“.</p><p class="mute" style="margin-top:10px">Videos sind dafür zu groß, in der Datei steckt nur ihr Vorschaubild. Sichere sie einzeln über „Teilen oder sichern“.</p><button class="btn o" style="margin-top:22px" data-a="export">Sicherung speichern</button><button class="btn t" data-a="import">Sicherung einspielen</button>') },
+    how: { name: () => 'So funktioniert Daily', html: () => page('So funktioniert Daily', '', `<div class="txt"><p><b>Habits</b> sind Dinge, die du werden oder lassen willst. Die Festigkeit zeigt, wie sehr sie schon sitzen.</p><p><b>To-dos</b> hakst du ab, und sie sind weg. Was liegen bleibt, wandert auf den nächsten Tag. Nach drei Tagen fragt Daily, ob es noch wichtig ist. Mitteilungen kann Daily nicht schicken.</p><p><b>Challenges</b> zieht der Zufall: jeden Tag eine kleine, einmal pro Woche ein größeres Erlebnis und dazu ein Skill in 1 bis 3 Wochen. Tauschen geht nur, wenn etwas wirklich nicht möglich ist. Deine Rückmeldung bestimmt, wie viel dir der Zufall zutraut.</p><p><b>Dein Weg</b> hält bei jedem Skill den Fortschritt fest: zum Anfang und dann jede Woche ein Foto oder kurzes Video. Hast du den Skill geschafft, steht der ganze Weg im Album.</p><p>Das Bild zeigt, was du erlebst. In den drei Hütten brennt Licht, wenn du die Challenge geschafft, deinen Skill geübt oder das Erlebnis der Woche erlebt hast, und mit jedem Licht wird es klarer. Tageslicht und Jahreszeit laufen draußen mit.</p><p><b>Der Rückblick</b> steht jeden Sonntag oben im Start. Ein Habit hält, solange du ihn jede Woche zu mindestens 70 Prozent schaffst. Pausen zählen nicht mit.</p><p class="mute">Ein Tag endet bei Daily erst um 4 Uhr morgens.</p></div>`) },
     home: { name: () => 'Home-Bildschirm', html: () => page('Auf den Home-Bildschirm', '', '<p style="margin-top:16px">Öffne Daily in Safari, tippe auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“. Die App dort hat ihren eigenen Speicher.</p>') }
   };
   /* Zeigt die oberste Unterseite. Gibt es ihren Inhalt nicht mehr, geht es eine Ebene zurück. */
   function sub() { while (pages.length) { const p = pages.at(-1), q = PAGES[p.p]; if (!q.ok || q.ok(p.id)) return q.html(p.id); pages.pop(); } return ''; }
   const qgrid = (q, ds) => `<div class="wk">${ds.map(k => { const v = q.d[k], now = L.today(), off = k > now || k < q.from || (q.to && k >= q.to); return `<button data-a="qday" data-id="${q.id}" data-k="${k}" class="${v === 1 ? 'd' : v === 'a' ? 'm' : v ? 'x' : ''} ${k === now ? 'now' : ''}" aria-label="${esc(q.name)}, ${long(k)}: ${v ? QV[v] : 'offen'}" ${off ? 'disabled' : ''}>${date(k, { weekday: 'short' }).slice(0, 2)}</button>`; }).join('')}</div>`;
   const pkey = l => (l.kind === 'c' ? 'c-' : 'b-') + l.day, title = l => l.kind === 's' ? skill(l.id)?.t || 'Skill' : chal(l.id).t;
-  const lived = list => `<ul class="lst">${list.map(l => { const p = Photos.keys.has(pkey(l)); return `<li><div><p class="mute">${date(l.day, { weekday: 'short', day: 'numeric', month: 'long' })}${l.kind === 's' ? `, ${l.days.length ? `gelernt in ${l.days.length + (l.b || 0)} ${l.days.length + (l.b || 0) === 1 ? 'Einheit' : 'Einheiten'}` : 'gekonnt'}` : ''}${l.who ? ', mit ' + esc(l.who) : ''}${l.first ? ', zum ersten Mal' : ''}</p><p>${title(l)}</p>${l.text ? `<q>${esc(l.text)}</q>` : ''}</div>${p && l.kind !== 's' ? `<img data-ph="${pkey(l)}" alt="Dein Foto" decoding="async">` : ''}</li>`; }).join('')}</ul>`;
+  const lived = list => `<ul class="lst">${list.map(l => { const p = Photos.keys.has(pkey(l)); return `<li><div><p class="mute">${date(l.day, { weekday: 'short', day: 'numeric', month: 'long' })}${l.kind === 's' ? `, ${l.days.length ? `gelernt in ${l.days.length + (l.b || 0)} ${l.days.length + (l.b || 0) === 1 ? 'Einheit' : 'Einheiten'}` : 'gekonnt'}` : ''}${l.who ? ', mit ' + esc(l.who) : ''}${l.first ? ', zum ersten Mal' : ''}</p><p>${title(l)}</p>${l.text ? `<q>${esc(l.text)}</q>` : ''}</div>${p && l.kind !== 's' ? `<img data-ph="${pkey(l)}" alt="Dein Foto" decoding="async">` : ''}${l.kind === 's' ? wayOf(l) : ''}</li>`; }).join('')}</ul>`;
+
+  /* Der Weg eines Skills: eine Aufnahme zum Anfang (0) und eine je Woche (1 bis 3). Schlüssel: s-Skill-Startdatum-Woche */
+  const SK = /^s-(.+)-(\d{4}-\d\d-\d\d)-([0-3])$/, MAXMB = 80;
+  const shots = (id, to) => [...Photos.keys].map(key => { const m = SK.exec(key); return m && m[1] === id && m[2] <= to ? { key, from: m[2], n: +m[3] } : null; }).filter(Boolean).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : a.n - b.n);
+  const slot = n => n ? `Woche ${n}` : 'Anfang', film = k => Photos.keys.has('v' + k.slice(1));
+  const tile = (x, t, k = '') => `<button class="shot" data-a="shot" data-id="${x.key}" data-k="${k}" aria-label="${t}, ${film(x.key) ? 'Video' : 'Foto'} ansehen"><span class="ph"><img data-ph="${x.key}" alt="" decoding="async">${film(x.key) ? '<i class="play"></i>' : ''}</span>${t}</button>`;
+  function wayOf(l) { const all = shots(l.id, l.to || l.day), last = all.at(-1)?.from; return all.length ? `<div class="way">${all.map(x => tile(x, x.from === last ? slot(x.n) : 'Früher', l.day)).join('')}</div>` : ''; }
+  function wayNow(q) {
+    const c = st.sk.cur, w = L.skillWeek(c, q), all = shots(c.id, c.from), mine = all.filter(x => x.from === c.from), ns = [0, 1, 2, 3].filter(n => mine.some(x => x.n === n) || !n || (n >= w.first && n <= c.w));
+    return `<p class="lb" style="margin-bottom:0">Dein Weg</p><p class="mute">Jede Woche ein Foto oder kurzes Video. Es bleibt auf diesem Gerät.</p><div class="way">${all.filter(x => x.from !== c.from).map(x => tile(x, 'Früher')).join('')}${ns.map(n => { const x = mine.find(y => y.n === n); return x ? tile(x, slot(n)) : `<button class="shot ${n === w.now ? 'cur' : ''}" data-a="snap" data-id="s-${c.id}-${c.from}-${n}" ${n > w.now ? 'disabled' : ''} aria-label="${slot(n)}${n > w.now ? ', kommt noch' : ' festhalten'}"><span class="ph">${n > w.now ? '' : '+'}</span>${slot(n)}</button>`; }).join('')}</div>`;
+  }
+  /* Eine Aufnahme groß ansehen. where = Tag, aus dessen Ansicht man kam, 'sk' für den Skill, '' für die Seite dahinter */
+  let view = null, clip = null;
+  function freeClip() { if (clip) URL.revokeObjectURL(clip); clip = null; }
+  async function shotDialog(key, where) {
+    const m = SK.exec(key), cur = st.sk.cur, own = !!cur && m[1] === cur.id && m[2] === cur.from, all = shots(m[1], own ? cur.from : view?.to || m[2]), i = all.findIndex(x => x.key === key), t = m[2] === all.at(-1).from ? slot(+m[3]) : `Früher, ${slot(+m[3])}`, isFilm = film(key);
+    const me = view = { key, where, to: view?.to || m[2], file: null }, arr = (d, s, l) => `<button class="arr" data-a="shotgo" data-id="${all[i + d]?.key || ''}" aria-label="${l}" ${all[i + d] ? '' : 'disabled'}>${s}</button>`;
+    dialog(`<div class="shotbig">${isFilm ? '<video controls playsinline loop></video>' : `<img data-ph="${key}" alt="${t}">`}</div><div class="head">${arr(-1, '‹', 'Aufnahme davor')}<div style="text-align:center"><h3>${t}</h3><p class="mute">${skill(m[1])?.t || 'Skill'}</p></div>${arr(1, '›', 'Aufnahme danach')}</div>
+    ${framed() ? '' : '<button class="btn o" style="margin-top:22px" data-a="shotshare">Teilen oder sichern</button>'}${own ? `<button class="btn t" data-a="snap" data-id="${key}">Andere Aufnahme</button>` : ''}<button class="btn t" data-a="shotdel">Aufnahme löschen</button><button class="btn t" data-a="shotback">Zurück</button>`, 'Aufnahme');
+    try {
+      const data = await Photos.get(isFilm ? 'v' + key.slice(1) : key); if (view !== me || !data) return;
+      const type = isFilm ? data.type : 'image/jpeg', buf = isFilm ? data.buf : Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0));
+      me.file = new File([buf], `daily-${m[1]}-${slot(+m[3]).toLowerCase().replace(' ', '-')}.${{ 'video/quicktime': 'mov', 'video/webm': 'webm', 'image/jpeg': 'jpg' }[type] || 'mp4'}`, { type });
+      const v = $('#dlg video'); if (v) { v.poster = await Photos.get(key); if (view === me) v.src = clip = URL.createObjectURL(me.file); }
+    } catch { toast('Die Aufnahme ließ sich nicht laden'); }
+  }
+  async function snap(key, f) {
+    const isFilm = f.type ? f.type.startsWith('video/') : /\.(mov|mp4|m4v|webm)$/i.test(f.name);
+    if (isFilm && f.size > MAXMB * 1048576) return toast('Das Video ist zu groß. Nimm höchstens 30 Sekunden');
+    toast('Wird gespeichert …'); const open = !$('#dlg').hidden;
+    try {
+      if (isFilm) await Photos.putShot(key, await Photos.still(f), { type: f.type || 'video/mp4', buf: await f.arrayBuffer() }); else await Photos.putShot(key, await Photos.shrink(f));
+    } catch (e) { return toast(e?.name === 'QuotaExceededError' ? 'Der Speicher ist voll' : isFilm ? 'Das Video ließ sich hier nicht speichern' : 'Das Foto ließ sich hier nicht speichern'); }
+    try { navigator.storage?.persist?.()?.catch(() => { }); } catch { }
+    /* Nur zurück zum Skill, wenn dort noch gewartet wird. */
+    if (open && !$('#dlg').hidden && st.sk.cur && ['Aufnahme', 'Festhalten', skill(st.sk.cur.id).t].includes(shownDlg) && SK.exec(key)[1] === st.sk.cur.id) skDialog(); else if ($('#dlg').hidden) render();
+    toast('Festgehalten');
+  }
 
   /* ---------- Album ---------- */
   const mDays = m => { const n = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), f = L.firstDay(st) || L.today(); return Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`).filter(k => k >= f); };
@@ -349,8 +401,8 @@
 
   /* ---------- Dialoge ---------- */
   let back;
-  let shownDlg = ''; function dialog(html, label, full) { back = back || document.activeElement; const e = $('#dlg'), y = e.hidden || shownDlg !== label ? 0 : e.scrollTop; shownDlg = label; clearInterval(tick); $('#toast').classList.remove('on'); e.className = full ? 'full' : ''; document.body.classList.toggle('full', !!full); background(); e.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(label)}" tabindex="-1">${html}</div>`; e.hidden = false; e.scrollTop = y; Photos.watch(e); $('#app').inert = true; document.body.style.overflow = 'hidden'; e.firstChild.focus({ preventScroll: true }); }
-  function shut() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; $('#app').inert = false; document.body.classList.remove('full'); background(); document.body.style.overflow = ''; editing = flow = memo = late = qopen = qctx = qf = many = td = null; clearInterval(tick); const d = back?.dataset; const t = back?.isConnected ? back : d?.a && $(`#app [data-a="${d.a}"]${d.id ? `[data-id="${CSS.escape(d.id)}"]` : ''}`); t?.focus({ preventScroll: true }); back = null; }
+  let shownDlg = ''; function dialog(html, label, full) { back = back || document.activeElement; const e = $('#dlg'), y = e.hidden || shownDlg !== label ? 0 : e.scrollTop; shownDlg = label; freeClip(); if (label !== 'Aufnahme') view = null; clearInterval(tick); $('#toast').classList.remove('on'); e.className = full ? 'full' : ''; document.body.classList.toggle('full', !!full); background(); e.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(label)}" tabindex="-1">${html}</div>`; e.hidden = false; e.scrollTop = y; Photos.watch(e); $('#app').inert = true; document.body.style.overflow = 'hidden'; e.firstChild.focus({ preventScroll: true }); }
+  function shut() { freeClip(); view = null; $('#dlg').hidden = true; $('#dlg').innerHTML = ''; $('#app').inert = false; document.body.classList.remove('full'); background(); document.body.style.overflow = ''; editing = flow = memo = late = qopen = qctx = qf = many = td = null; clearInterval(tick); const d = back?.dataset; const t = back?.isConnected ? back : d?.a && $(`#app [data-a="${d.a}"]${d.id ? `[data-id="${CSS.escape(d.id)}"]` : ''}`); t?.focus({ preventScroll: true }); back = null; }
   const ask = (t, p, b, a, bad) => dialog(`<h2>${t}</h2><p style="margin-top:10px">${p}</p><button class="btn ${bad ? 'bad' : ''}" data-a="${a}">${b}</button><button class="btn t" data-a="shut">Abbrechen</button>`, t);
   const why = (t, a, list) => dialog(`<h2>Warum geht es nicht?</h2><p style="margin-top:10px">${t}</p>${list.map(x => `<button class="btn o" data-a="${a}">${x}</button>`).join('')}<button class="btn t" data-a="shut">Ich versuche es doch</button>`, 'Warum geht es nicht?');
 
@@ -400,7 +452,7 @@
     const had = !q && L.skillBefore(st, cur.id), prove = q && q.done >= q.total / 2;
     const main = !q ? `${had ? `<p style="margin-top:12px">Beim letzten Mal hast du ${had} ${had === 1 ? 'Einheit' : 'Einheiten'} geschafft. Du machst dort weiter.</p>` : ''}<button class="btn" data-a="skgo">${had ? 'Weitermachen' : 'Heute anfangen'}</button>` : fin ? `<p style="margin-top:14px">${q.stage ? q.goal : s.proof}</p><button class="btn ${prove ? '' : 'o'}" data-a="skwin">Ich kann es</button>${cur.x ? '' : `<button class="btn ${prove ? 'o' : ''}" data-a="skmore">Noch drei Tage üben</button>`}<button class="btn ${prove || !cur.x ? 'o' : ''}" data-a="sknot">Noch nicht</button>`
       : `<p class="lb" style="margin-bottom:0">Heute, etwa ${s.min} Minuten</p><ul class="steps" style="margin-top:8px">${q.steps.map(x => `<li>${x}</li>`).join('')}</ul>${q.behind > 1 && !q.today && !cur.x ? `<p class="mute" style="margin-top:10px">Du bist ${q.behind} Einheiten zurück. Mach heute einfach weiter oder ändere den Zeitraum.</p>` : ''}<button class="btn ${q.today ? 'o' : ''}" data-a="sktick" aria-pressed="${q.today}">${q.today ? 'Heute geübt' : 'Ich habe geübt'}</button>`;
-    dialog(`<p class="mute">Skill-Challenge, ${weeks(cur.w)}</p><h2 style="margin-top:4px">${s.t}</h2><p style="margin-top:10px">${aim(s, cur.w)}</p>${q ? `<div class="prog" role="img" aria-label="${q.done} von ${q.total} Einheiten"><i style="width:${Math.min(100, q.done / q.total * 100)}%"></i></div><p class="mute">${q.done} von ${q.total} Einheiten, ${q.left > 0 ? `noch ${q.left} ${q.left === 1 ? 'Tag' : 'Tage'}` : q.left === 0 ? 'heute ist der letzte Tag' : 'der Zeitraum ist um'}</p>` : ''}${main}
+    dialog(`<p class="mute">Skill-Challenge, ${weeks(cur.w)}</p><h2 style="margin-top:4px">${s.t}</h2><p style="margin-top:10px">${aim(s, cur.w)}</p>${q ? `<div class="prog" role="img" aria-label="${q.done} von ${q.total} Einheiten"><i style="width:${Math.min(100, q.done / q.total * 100)}%"></i></div><p class="mute">${q.done} von ${q.total} Einheiten, ${q.left > 0 ? `noch ${q.left} ${q.left === 1 ? 'Tag' : 'Tage'}` : q.left === 0 ? 'heute ist der letzte Tag' : 'der Zeitraum ist um'}</p>` : ''}${main}${q ? wayNow(q) : ''}
     <div class="meta"><div class="row"><span>Du brauchst</span><span>${s.need}</span></div>${cur.w < s.w ? '' : `<div class="row"><span>Beweis</span><span>${s.proof}</span></div>`}<div class="row"><span>Wenn es hakt</span><span>${s.tip}</span></div></div>
     <p class="lb">Zeitraum</p><div class="seg" role="group" aria-label="Zeitraum">${[1, 2, 3].map(w => `<button data-a="skw" data-v="${w}" aria-pressed="${cur.w === w}" ${q && w * 7 <= past && w !== cur.w ? 'disabled' : ''}>${weeks(w)}</button>`).join('')}</div><p class="mute" style="margin-top:8px">${cur.w === s.w ? 'So ist der Plan gedacht.' : cur.w < s.w ? 'Weniger Zeit heißt kleineres Ziel.' : 'Du wiederholst die Schritte öfter.'}</p>
     <p class="lb">Plan</p>${s.steps.filter(x => x[0] <= o).map(x => `<div class="row wrap"><span><span class="mute">${rng(x)}</span><br>${x[2]}</span></div>`).join('')}
@@ -522,7 +574,7 @@
 
   /* ---------- Sicherung ---------- */
   let incoming = null;
-  const PK = /^[cb]-\d{4}-\d\d-\d\d$/, PV = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+  const PK = /^(?:[cb]-\d{4}-\d\d-\d\d|s-[a-z0-9-]{1,40}-\d{4}-\d\d-\d\d-[0-3])$/i, PV = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
   function marked() { st.backup = L.today(); save(); render(); toast('Sicherung gespeichert'); }
   async function exportData() {
     await photosReady;
@@ -690,15 +742,33 @@
     stop() { const h = st.habits.find(x => x.id === editing), k = L.today(); h.to = st.days[k]?.h[h.id] ? L.addDays(k, 1) : k; if (pages.at(-1)?.id === h.id) pages.pop(); save(); shut(); render(); toast('Beendet. Deine Tage bleiben erhalten'); },
     skdraw() { const id = L.drawSkill(st, SKILLS, L.today()); st.sk.cur = { id, w: skill(id).w, x: 0, from: null, days: [] }; save(); render(); skDialog(); },
     sk() { skDialog(); }, skgo() { const c = st.sk.cur, b = L.skillBefore(st, c.id); c.from = L.today(); if (b) c.b = Math.min(b, 21); save(); render(); skDialog(); },
-    sktick() { const k = L.today(), d = st.sk.cur.days, i = d.indexOf(k); if (i >= 0) d.splice(i, 1); else { d.push(k); d.sort(); } save(); render(); if (i < 0) { shut(); toast('Ein Licht mehr'); } else skDialog(); },
+    sktick() { const k = L.today(), d = st.sk.cur.days, i = d.indexOf(k); if (i >= 0) d.splice(i, 1); else { d.push(k); d.sort(); } save(); render(); if (i >= 0) return skDialog();
+      /* Am ersten Tag und gegen Ende jeder Woche fragt Daily nach der Aufnahme, solange sie fehlt. */
+      const c = st.sk.cur, w = L.skillWeek(c, L.skillState(c, skill(c.id), k, st)), key = n => `s-${c.id}-${c.from}-${n}`, n = d.length === 1 && !Photos.keys.has(key(0)) ? 0 : w.late && !Photos.keys.has(key(w.now)) ? w.now : null;
+      if (n === null) { shut(); return toast('Ein Licht mehr'); }
+      dialog(`<p class="mute">Ein Licht mehr</p><h2 style="margin-top:4px">${n ? `Wie weit bist du in Woche ${n}?` : 'Halt deinen Anfang fest.'}</h2><p style="margin-top:10px">${n ? 'Ein Foto oder kurzes Video genügt, dann siehst du später deinen Weg.' : 'Es darf ruhig schiefgehen. Umso schöner ist später der Vergleich.'}</p><button class="btn" data-a="snap" data-id="${key(n)}">Foto oder Video</button><button class="btn t" data-a="shut">Später</button>`, 'Festhalten'); },
+    snap(b) { const key = b.dataset.id; choose('image/*,video/*', f => snap(key, f)); },
+    shot(b) { const k = b.dataset.k; view = { to: k || st.sk.cur.from }; shotDialog(b.dataset.id, $('#dlg').hidden ? '' : k || 'sk'); }, shotgo(b) { shotDialog(b.dataset.id, view.where); },
+    shotback() { const w = view.where; w === 'sk' ? skDialog() : w ? showDay(w) : shut(); },
+    async shotshare() {
+      const f = view.file; if (!f) return toast('Einen Moment noch');
+      try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+      const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+    },
+    shotdel() { const { key, where, to } = view; dialog(`<h2>Aufnahme löschen?</h2><p style="margin-top:10px">Sie verschwindet aus Daily und lässt sich nicht zurückholen.</p><button class="btn bad" data-a="shotdelok">Löschen</button><button class="btn t" data-a="shotno">Behalten</button>`, 'Aufnahme'); view = { key, where, to }; },
+    shotno() { shotDialog(view.key, view.where); },
+    async shotdelok() { const { key } = view; try { await Photos.delShot(key); } catch { return toast('Das hat nicht geklappt'); } render(); if (view) A.shotback(); toast('Gelöscht'); },
     skw(b) { const c = st.sk.cur; c.w = +b.dataset.v; c.x = 0; delete c.off; save(); render(); skDialog(); }, skmore() { const c = st.sk.cur; L.skillMore(c, skill(c.id), L.today(), st); save(); render(); skDialog(); },
     sknot() { const c = st.sk.cur, n = c.days.length + (c.b || 0); dialog(`<h2>Noch nicht ist auch in Ordnung.</h2><p style="margin-top:10px">${n ? `Deine ${n === 1 ? 'Einheit bleibt' : n + ' Einheiten bleiben'} gespeichert. ` : ''}Der Skill kommt zurück in den Topf${n ? ', und beim nächsten Mal machst du dort weiter' : ''}.</p><button class="btn" data-a="skgive">Zurück in den Topf</button><button class="btn t" data-a="sk">Ich bleibe dran</button>`, 'Noch nicht'); },
     skgive() { drop(); st.sk.cur = null; save(); shut(); render(); toast('Deck den nächsten Skill auf, wann du willst'); },
     skno() { why('Nur dann zieht der Zufall eine andere. Keine Lust zählt nicht.', 'skswap', ['Mir fehlt das Material', 'Mein Körper macht das nicht mit', 'Bei mir fehlt der Platz oder die Zeit', 'Das kann ich schon']); },
     skswap() { const c = st.sk.cur; st.sk.skip[c.id] = L.today(); if (c.days.length) drop(); shut(); A.skdraw(); },
-    skwin() { const c = st.sk.cur; st.sk.log.push({ id: c.id, to: L.today(), ok: true, days: c.days, ...(c.b ? { b: c.b } : {}) }); st.sk.cur = null; shut(); save(); render(); dialog(`<h2>Du kannst es.</h2><p style="margin-top:10px">„${skill(c.id).t}“ steht jetzt in deinem Album. Zeig es jemandem, bevor du die nächste aufdeckst.</p><button class="btn" data-a="shut">Weiter</button>`, 'Geschafft'); },
+    skwin() { const c = st.sk.cur; st.sk.log.push({ id: c.id, to: L.today(), ok: true, days: c.days, ...(c.b ? { b: c.b } : {}) }); st.sk.cur = null; shut(); save(); render(); dialog(`<h2>Du kannst es.</h2><p style="margin-top:10px">„${skill(c.id).t}“ steht jetzt in deinem Album. Zeig es jemandem, bevor du die nächste aufdeckst.</p>${wayOf({ id: c.id, day: L.today() })}<button class="btn" data-a="shut">Weiter</button>`, 'Geschafft'); },
     export: exportData, import: importData, impfile: readFile, imptext() { readBackup($('#it').value.trim()); },
-    async doimport() { const x = incoming; incoming = null; st = L.adopt(x.st, L.today()); save(); shut(); await Photos.clear(); let bad = 0; for (const [k, v] of x.fotos) try { await Photos.put(k, v); } catch { bad++; } go('start'); toast(bad ? 'Eingespielt, aber Fotos fehlen' : 'Sicherung eingespielt'); },
+    async doimport() { const x = incoming; incoming = null; st = L.adopt(x.st, L.today()); save(); shut(); await photosReady;
+      /* Videos stehen nicht in der Datei. Liegt der passende Film noch auf dem Gerät, bleibt er. */
+      const films = []; for (const [k, v] of x.fotos) if (k[0] === 's' && film(k)) try { if (await Photos.get(k) === v) films.push(['v' + k.slice(1), await Photos.get('v' + k.slice(1))]); } catch { }
+      await Photos.clear(); x.fotos.push(...films); let bad = 0; for (const [k, v] of x.fotos) try { await Photos.put(k, v); } catch { bad++; } go('start'); toast(bad ? 'Eingespielt, aber Fotos fehlen' : 'Sicherung eingespielt'); },
     wipe() { ask('Wirklich alles löschen?', 'Alle Habits, To-dos, Erlebnisse und Fotos verschwinden von diesem Gerät. Ohne Sicherung kommen sie nicht zurück.', 'Alles löschen', 'dowipe', 1); },
     async dowipe() { st = L.adopt(L.empty(), L.today()); picked = new Set([0, 2, 5]); save(); shut(); await Photos.clear(); go('start'); }
   };

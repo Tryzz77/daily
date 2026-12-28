@@ -348,6 +348,11 @@
       steps: skill.steps.filter(([f, t]) => f - 1 < b - 1e-9 && t > a + 1e-9).map(x => x[2])
     };
   }
+  /* In welcher Woche des Plans man steckt, für die Aufnahme der Woche. first = erste Woche dieses Versuchs, late = die Woche geht zu Ende. */
+  function skillWeek(cur, q) {
+    const cap = i => Math.max(1, Math.min(cur.w, 1 + Math.floor(i / 7))), pos = q.total - 1 - q.left, end = q.done >= q.total || q.left < 0;
+    return { first: cap(Math.min(cur.b || 0, q.total - 3)), now: end ? cur.w : cap(pos), late: end || pos >= cur.w * 7 || pos % 7 >= 4 };
+  }
   /* Drei Tage mehr, gerechnet ab heute, auch wenn der Zeitraum schon länger um ist. */
   function skillMore(cur, skill, day, state) {
     cur.x = 3; const q = skillState(cur, skill, day, state); if (q.left < 2) cur.off = (cur.off || 0) + 2 - q.left;
@@ -411,5 +416,5 @@
     st.split = D.test(raw.split) ? raw.split : null;
     return st;
   }
-  return { AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillMore, clean };
+  return { AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
 });
