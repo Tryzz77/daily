@@ -22,7 +22,7 @@
   const isSunday = k => parse(k).getDay() === 0;
   const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-  const empty = () => ({ v: 1, ready: false, habits: [], days: {}, screen: {}, sk: { cur: null, log: [], skip: {} }, big: { cur: null, log: [] }, pause: [], quit: [], bundles: [], wish: [], snooze: null, backup: null, todo: [], lists: ['Einkauf', 'Wohnung'], off: [], own: [], split: null });
+  const empty = () => ({ v: 1, ready: false, habits: [], days: {}, screen: {}, sk: { cur: null, log: [], skip: {} }, big: { cur: null, log: [] }, pause: [], quit: [], bundles: [], wish: [], snooze: null, backup: null, todo: [], lists: ['Einkauf', 'Wohnung'], off: [], own: [], mySkills: [], split: null });
   const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 
   /* Pausen: Zeiträume, in denen nichts als Aussetzer zählt. to = letzter Pausentag, null = offen.
@@ -338,8 +338,23 @@
     };
   }
 
-  /* Skill-Challenges: Der Zufall entscheidet. Ausgeschlossen ist nur, was gerade nicht geht oder schon geschafft ist. */
+  /* Aus einer eigenen Skill-Idee wird ein Plan wie bei den mitgelieferten. Leere Wochen bekommen einen allgemeinen Schritt. */
+  function ownSkill(o) {
+    const text = o.plan.slice(0, o.w), stage = ['Die Grundlagen sitzen', 'Das meiste klappt schon'];
+    const steps = o.w === 1 && !text[0] ? [[1, 2, 'Anschauen, wie es geht, und die ersten Versuche machen'], [3, 5, 'Üben, was noch hakt'], [6, 7, 'Alles zusammen üben, bis es klappt']]
+      : Array.from({ length: o.w }, (_, i) => [i * 7 + 1, i * 7 + 7, text[i] || (!i ? 'Anschauen, wie es geht, und die ersten Versuche machen' : i === o.w - 1 ? 'Alles zusammen üben, bis es klappt' : 'Üben, was noch hakt')]);
+    return { id: o.id, own: true, w: o.w, t: o.t, min: o.min, cat: o.area === 'koerper' ? 'Körper' : 'Eigene', need: '', tip: '', proof: '', goal: o.goal, stages: stage.slice(0, o.w - 1), steps };
+  }
+  const ownSkillDone = (state, o) => state.sk.log.some(l => l.ok && l.id === o.id && l.to >= o.from);
+  function dropSkill(state, id) {
+    if ((state.sk.cur && state.sk.cur.id === id) || state.sk.log.some(l => l.id === id)) state.mySkills.find(o => o.id === id).off = true; else state.mySkills = state.mySkills.filter(o => o.id !== id);
+  }
+  /* Skill-Challenges: Der Zufall entscheidet. Ausgeschlossen ist nur, was gerade nicht geht oder schon geschafft ist.
+     list = die mitgelieferten. Liegen eigene Skills im Topf, kommt bei jedem zweiten Mal einer davon. */
   function drawSkill(state, list, day, rnd = Math.random) {
+    const before = state.sk.log.length ? state.sk.log[state.sk.log.length - 1].id : null;
+    const mine = (state.mySkills || []).filter(o => !o.off && o.from <= day && o.id !== before && !(state.sk.skip[o.id] > addDays(day, -60)) && !ownSkillDone(state, o));
+    if (mine.length && (list.every(s => state.sk.log.some(l => l.ok && l.id === s.id)) || rnd() < .5)) return mine[Math.floor(rnd() * mine.length)].id;
     const month = +day.slice(5, 7), { log, skip } = state.sk, last = log.length ? log[log.length - 1].id : null;
     const season = list.filter(s => !s.months || s.months.includes(month));
     const free = s => !(skip[s.id] > addDays(day, -60));
@@ -436,8 +451,9 @@
     });
     if (Array.isArray(raw.off)) st.off = AREAS.filter(a => raw.off.includes(a)).slice(0, AREAS.length - 1);
     if (Array.isArray(raw.own)) st.own = raw.own.filter(o => o && ID.test(o.id) && s(o.t, 100).trim() && ['menschen', 'draussen', 'koerper', 'koennen'].includes(o.area)).map(o => ({ id: o.id, t: s(o.t, 100), area: o.area, big: !!o.big, from: D.test(o.from) ? o.from : '2000-01-01', ...(o.off ? { off: true } : {}) }));
+    if (Array.isArray(raw.mySkills)) st.mySkills = raw.mySkills.filter(o => o && ID.test(o.id) && s(o.t, 100).trim() && s(o.goal, 200).trim() && [1, 2, 3].includes(o.w)).map(o => ({ id: o.id, t: s(o.t, 100), goal: s(o.goal, 200), w: o.w, min: [10, 15, 20, 30].includes(o.min) ? o.min : 15, area: o.area === 'koerper' ? 'koerper' : 'koennen', plan: [0, 1, 2].map(i => s(Array.isArray(o.plan) ? o.plan[i] : '', 200)), from: D.test(o.from) ? o.from : '2000-01-01', ...(o.off ? { off: true } : {}) }));
     st.split = D.test(raw.split) ? raw.split : null;
     return st;
   }
-  return { ownSeen, ownDone, dropOwn, AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
+  return { ownSkill, ownSkillDone, dropSkill, ownSeen, ownDone, dropOwn, AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
 });

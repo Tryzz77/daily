@@ -317,3 +317,17 @@ test('To-do abhaken und zurücknehmen lässt nichts übrig', () => {
   const s = L.empty(), t = { id: 'a', t: 'x', d: '2026-12-28', h: '', r: 'w', l: '', done: null }; s.todo = [t]; const was = JSON.stringify(s.todo);
   L.todoTick(s, 'a', '2026-12-28', 'b'); assert.equal(s.todo.length, 2); L.todoTick(s, 'a', '2026-12-28', 'c'); assert.equal(JSON.stringify(s.todo), was);
 });
+test('Eigene Skills: Plan, Auslosung, Etappen und Sicherung', () => {
+  const s = L.empty(), k = '2026-12-28', o = { id: 'moon', t: 'Moonwalk', goal: 'Fünf Schritte', w: 3, min: 15, area: 'koerper', plan: ['Fersen', '', ''], from: k }; s.mySkills = [o];
+  const share = () => { const r = rng(9); let n = 0; for (let i = 0; i < 800; i++) if (L.drawSkill(s, SK, k, r) === 'moon') n++; return n / 800; };
+  assert.ok(Math.abs(share() - .5) < .06);
+  const sk = L.ownSkill(o); assert.deepEqual(sk.steps.map(x => x.slice(0, 2)), [[1, 7], [8, 14], [15, 21]]); assert.equal(sk.steps[0][2], 'Fersen'); assert.ok(sk.steps.every(x => x[2])); assert.equal(sk.stages.length, 2);
+  for (const w of [1, 2, 3]) for (const plan of [['', '', ''], ['a', 'b', 'c']]) for (const cw of [1, 2, 3]) for (let d = 0; d < cw * 7; d++) {
+    const q = L.skillState({ id: 'moon', w: cw, x: 0, from: k, days: Array.from({ length: d }, (_, i) => L.addDays(k, i)) }, L.ownSkill({ ...o, w, plan }), L.addDays(k, d)); assert.ok(q.steps.length && q.goal, `${w} ${cw} ${d}`); }
+  s.sk.skip.moon = k; assert.equal(share(), 0); s.sk.skip = {};
+  s.sk.log = [{ id: 'moon', to: k, ok: true, days: [k] }, { id: 'pfeifen', to: k, ok: false, days: [] }]; assert.equal(share(), 0); assert.equal(L.lived(s, C, [sk])[0].area, 'koerper');
+  o.from = '2026-12-29'; assert.equal(L.drawSkill(s, SK, '2027-01-20', () => 0), 'moon');
+  s.sk.log.push(...SK.map(x => ({ id: x.id, to: k, ok: true, days: [] }))); assert.equal(L.drawSkill(s, SK, '2027-01-20', () => .99), 'moon'); // Mitgelieferte alle geschafft
+  assert.deepEqual(L.clean(JSON.parse(JSON.stringify({ ...s, mySkills: [o, { id: 'x', t: 'ohne Ziel', w: 1 }] }))).mySkills, [o]);
+  L.dropSkill(s, 'moon'); assert.ok(o.off); assert.notEqual(L.drawSkill(s, SK, '2027-01-20', () => 0), 'moon');
+});
