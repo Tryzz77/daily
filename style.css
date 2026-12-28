@@ -78,7 +78,7 @@ label,.lb{display:block;font-weight:600;margin:20px 0 8px}label small{font-weigh
 .wd{display:flex;gap:6px;margin-top:10px}.wd button{flex:1;min-height:46px;border-radius:12px;box-shadow:inset 0 0 0 1px #ffffff70;font-size:16px;font-weight:500}.wd [aria-pressed=true]{background:var(--ink);color:#17242b;box-shadow:none;font-weight:600}
 .wk .now{outline:1.5px solid var(--gold);outline-offset:1px}.wk button:disabled{opacity:.4}
 .bar{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;align-items:center;gap:12px;min-height:38px}.bar div{height:12px;border-radius:2px;background:#ffffff1c}.bar i{display:block;height:100%;border-radius:2px;background:#c9d6d8;min-width:2px}.bar.lo i{background:var(--gold)}.bar span:last-child{text-align:end}
-.bar.s{grid-template-columns:92px minmax(0,1fr) 92px}
+.bar.s{grid-template-columns:80px minmax(0,1fr) 98px}.bar.s span{white-space:nowrap}
 /* Wochentafel */
 .tb{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}.tb th,.tb td{padding:0;border-top:1px solid var(--line);font-weight:400;text-align:center;height:46px}
 .tb th:first-child{text-align:start}.tb thead td{width:41%}.tb thead>tr>*{border:0;position:sticky;top:var(--sat);z-index:2;background:var(--bg);box-shadow:0 calc(-.5*var(--sat)) var(--bg),0 calc(-1*var(--sat)) var(--bg);font-size:14px;color:var(--mute)}#app:not(.home) .top{position:relative;z-index:3}
@@ -126,7 +126,7 @@ nav div{padding:0 4px}
 .wknav{margin-top:18px}
 .gear{width:46px;height:46px;margin:-10px -12px -10px 0;display:grid;place-items:center;flex:none}.home .top .head p{margin:0}.home .top .head+h1{margin-top:8px}
 .door{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center;width:100%;text-align:start;border-top:1px solid #ffffff45;padding:13px 0;min-height:76px}.door.slim{min-height:58px}
-.door small{display:block;font-size:15px;color:#d3dcdf}.door b{display:block;font-weight:500;font-size:20px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.door em{font-style:normal;color:var(--gold)}.door>span:last-child{font-size:16px}
+.door small{display:block;font-size:15px;color:#d3dcdf}.door b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;font-weight:500;font-size:20px;line-height:1.25;overflow:hidden;overflow-wrap:anywhere}.door em{font-style:normal;color:var(--gold)}.door>span:last-child{font-size:16px}
 .end{border-bottom:1px solid var(--line)}
 .lb.grp{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;color:var(--mute);margin:26px 0 6px}.lb.grp>span+span{font-weight:400}.lb.grp button{color:var(--gold);font-weight:500;min-height:44px;margin:-12px 0}
 .lb.grp .ln{color:inherit;font-weight:600;text-align:start;overflow-wrap:anywhere;flex:1}.lb.grp .plus{width:44px;margin-right:-12px;font-size:25px;font-weight:300;line-height:1;flex:none}.emp{border-top:1px solid var(--line);padding:11px 0}
@@ -139,7 +139,9 @@ nav div{padding:0 4px}
 /* Ablegen */
 .qc{margin-top:26px}.qc+.qc{border-top:1px solid var(--line);padding-top:22px}.qc .btn.t{margin-top:8px}
 .run{display:flex;align-items:center;gap:12px;width:100%;text-align:start}.run>span{flex:1}.run .big{display:block;font-size:20px;font-weight:500;line-height:1.2}.run b{font-size:64px;font-weight:300;letter-spacing:-.03em;line-height:1.1;margin-inline-end:4px}
-@media(max-width:374px){.tabs button{font-size:15px}}
+@media(max-width:374px){.tabs button{font-size:15px}.seg button{font-size:15px;padding:0}}
+/* Ein Foto, das noch lädt, zeigt weder Text noch ein kaputtes Bild. */
+img[data-ph]:not([src]){visibility:hidden}
 /* Rückblick am Sonntag */
 .rbp{margin:0;min-height:min(79vw,411px)}.rbp canvas{-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}
 .rbp .back{position:absolute;z-index:2;left:14px;top:calc(12px + var(--sat));flex:none;padding:0 16px 0 12px;border-radius:24px;background:#0c1820a6;color:var(--ink)}.rbp .back .chev{border-color:currentColor}
