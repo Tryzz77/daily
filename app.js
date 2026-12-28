@@ -8,7 +8,7 @@
     ['Sport', 'nach der Arbeit', '5 Kniebeugen', 'tag', 3], ['Rausgehen', 'nach dem Mittagessen', 'Einmal vor die Tür', 'tag'],
     ['Handy aus dem Schlafzimmer', 'vor dem Zähneputzen', 'Handy umdrehen', 'abend'], ['Meditieren', 'zum Kaffee', 'Drei Atemzüge', 'morgen']
   ];
-  let st, tab = 'start', at = { habits: 'heute', todos: 'heute', challenges: 'heute' }, td = null, draft = '', list = '', wk = null, mon = null, canSave = true, picked = new Set([0, 2, 5]), editing = null, flow = null, memo = null, late = null, freq = null, rest = null, qf = null, qopen = null, qctx = null, tick = 0, many = null, openB = new Set(), pages = [], sorting = false, stamp = '';
+  let st, tab = 'start', openG = new Map(), hold = 0, td = null, draft = '', wk = null, mon = null, canSave = true, picked = new Set([0, 2, 5]), editing = null, flow = null, memo = null, late = null, freq = null, rest = null, qf = null, qopen = null, qctx = null, tick = 0, many = null, openB = new Set(), pages = [], sorting = false, stamp = '';
 
   /* ---------- Speicher ---------- */
   try {
@@ -113,59 +113,59 @@
   const part = () => { const h = new Date().getHours(); return h >= 4 && h < 11 ? 'morgen' : h >= 11 && h < 17 ? 'tag' : 'abend'; };
   /* Die Tageszeit, in der noch etwas offen ist, die aktuelle zuerst. */
   const openPart = hs => [part(), ...L.GROUPS].find(g => hs.some(h => h.group === g && !isDone(h) && need(h)));
-  const tabs = o => `<div class="tabs" role="group" aria-label="${AREA[tab]}">${Object.entries(o).map(([v, n]) => `<button data-a="sub" data-v="${v}" ${at[tab] === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div>`;
-  const VIEWS = { habits: { heute: 'Heute', woche: 'Woche', alle: 'Alle', ablegen: 'Ablegen' }, todos: { heute: 'Heute', spaeter: 'Demnächst', listen: 'Listen' }, challenges: { heute: 'Heute', album: 'Album' } };
-  const top = (extra = '') => `<div class="top"><div class="head"><h2>${AREA[tab]}</h2>${extra}</div>${tabs(VIEWS[tab])}</div>`;
+  const top = (extra = '') => `<div class="top"><div class="head"><h2>${AREA[tab]}</h2>${extra}</div></div>`;
   const until = p => p.to ? `Bis ${long(p.to)}. ` : '';
 
-  /* Start: je Bereich eine Zeile mit dem, was als Nächstes ansteht */
+  /* Start: je Bereich eine Zeile mit dem, was als Nächstes ansteht. Der Kreis davor hakt es direkt ab. */
   function overview() {
-    const k = L.today(), g = part(), hi = g === 'morgen' ? 'Guten Morgen.' : g === 'tag' ? 'Schön, dass du da bist.' : 'Guten Abend.';
-    const door = (v, l, m, r) => has(v) ? `<button class="door" data-a="tab" data-v="${v}"><span><small>${l}</small><b>${m}</b></span><span>${r}</span></button>` : '';
-    const hs = habits(), o = openPart(hs), inG = hs.filter(h => h.group === o && need(h)), late = has('habits') && askLate('h');
-    const h = paused('h') ? ['Pause', ''] : !running().length ? [quits().length ? 'Ablegen' : 'Leg deinen ersten an', ''] : o ? [GN[o], `${inG.filter(isDone).length} von ${inG.length}`] : [hs.some(need) ? 'Für heute alles geschafft' : 'Heute frei', ''];
-    const ts = L.todosFor(st, k, 'heute').filter(t => !t.done), n = ts.length, c = st.days[k]?.c, b = st.big.cur;
-    const ch = paused('c') ? ['Pause', ''] : b?.on === k ? [chal(b.id).t, b.time || 'Heute'] : c ? [chal(c.id).t, c.done ? 'Geschafft' : ''] : ['', ''];
+    const k = L.today(), g = part(), hi = g === 'morgen' ? 'Guten Morgen.' : g === 'tag' ? 'Schön, dass du da bist.' : 'Guten Abend.', d = st.days[k], c = d?.c, b = st.big.cur;
+    /* tick: [Aktion, id, eckig] zum Abhaken, true für geschafft, leer für nichts zu tun */
+    const line = (v, l, t, tick, more) => has(v) ? `<div class="next">${Array.isArray(tick) ? `<button class="chk ${tick[2] ? 'sq' : ''}" data-a="quick" data-v="${tick[0]}" data-id="${tick[1]}" aria-pressed="false" aria-label="${t}: geschafft"><i class="tick"></i></button>` : `<span class="chk">${tick ? '<i class="tick full"></i>' : ''}</span>`}<button class="door" data-a="tab" data-v="${v}"><span><small>${l}</small><b>${t}</b></span><span>${more || CHEV}</span></button></div>` : '';
+    const ch = paused('c') ? ['Challenge', 'Pause'] : b?.on === k ? ['Erlebnis der Woche', chal(b.id).t, ['bigask', ''], b.time] : c ? ['Challenge', chal(c.id).t, c.done || ['cdone', '']] : ['Challenge', ''];
+    const all = L.todosFor(st, k, 'heute'), ts = all.filter(t => !t.done), n = ts.length, td = n ? [esc(ts[0].t), ['ttick', ts[0].id, 1], n > 1 ? `+ ${n - 1}` : ''] : all.length ? ['Alles erledigt', true] : ['Heute steht nichts an'];
+    const hs = habits(), o = openPart(hs), left = hs.filter(h => h.group === o && need(h) && !isDone(h)), late = has('habits') && askLate('h') ? '<em>Gestern offen</em>' : '';
+    const hb = paused('h') ? ['Pause'] : !running().length ? [quits().length ? 'Ablegen' : 'Leg deinen ersten an'] : o ? [esc(left[0].name), ['hab', left[0].id], left.length > 1 ? `+ ${left.length - 1}` : late] : hs.some(need) ? ['Für heute alles geschafft', true, late] : ['Heute frei', '', late];
     return `<div class="top"><div class="head"><p>${long(k)}</p><button class="gear" data-a="page" data-v="settings" aria-label="Einstellungen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div><h1>${hi}</h1></div><div class="low">${canSave ? '' : '<p class="note" style="margin-bottom:14px">Dein Browser speichert gerade nichts. Öffne Daily nicht im privaten Modus.</p>'}
-      ${rbRow()}${door('challenges', b?.on === k && !paused('c') ? 'Erlebnis der Woche' : 'Challenge', ch[0], ch[1])}${door('todos', 'To-dos', n ? esc(ts[0].t) : 'Heute steht nichts an', n > 1 ? `+ ${n - 1}` : '')}${door('habits', 'Habits', h[0], h[1] || (late ? '<em>Gestern offen</em>' : ''))}
-      <button class="door slim" data-a="evening"><span>Was war heute gut?</span><span>${st.days[k]?.note?.trim() ? 'Notiert' : ''}</span></button>${has('todos') ? '<button class="btn o" data-a="tnew">To-do eintragen</button>' : ''}</div>`;
+      ${rbRow()}${line('challenges', ...ch)}${line('todos', 'To-dos', ...td)}${line('habits', 'Habits', ...hb)}
+      <button class="door slim" data-a="evening"><span>Was war heute gut?</span><span>${d?.note?.trim() ? 'Notiert' : ''}</span></button>${has('todos') ? '<button class="btn o" data-a="tnew">To-do eintragen</button>' : ''}</div>`;
   }
 
   /* ---------- Habits ---------- */
+  /* Offen ist die Tageszeit, die gerade dran ist, der Rest ist zugeklappt. openG merkt sich, was man selbst auf- oder zugeklappt hat. */
+  const isOpen = g => openG.get(g) ?? g === (openPart(habits()) || part());
   function habitsToday() {
-    const k = L.today(), hs = habits(), all = [...hs, ...running().filter(h => !hs.includes(h))], p = paused('h'), o = p ? null : openPart(hs), w = L.nextWish(st, k), qs = quits();
+    const k = L.today(), hs = habits(), all = [...hs, ...running().filter(h => !hs.includes(h))], p = paused('h'), o = p ? null : openPart(hs), w = L.nextWish(st, k), qs = quits(), rows = [];
     const unit = u => { if (!u.b || u.hs.length < 2) return habRow(u.hs[0]); const n = u.hs.filter(isDone).length, op = openB.has(u.b.id);
       return `<div class="hab ${op ? 'op' : ''}"><button class="chk" data-a="ball" data-id="${u.b.id}" aria-pressed="${n === u.hs.length}"><i class="tick"></i><span>${esc(u.b.name)}<small>${n} von ${u.hs.length}${u.b.anchor ? ', ' + esc(u.b.anchor) : ''}</small></span></button><button class="more" data-a="bopen" data-id="${u.b.id}" aria-expanded="${op}" aria-label="${esc(u.b.name)}: einzeln zeigen">${CHEV}</button></div>${op ? `<div class="kids">${u.hs.map(habRow).join('')}</div>` : ''}`; };
-    const group = g => { const l = all.filter(h => h.group === g), nd = l.filter(need); return l.length ? `<div class="lb grp"><span>${GS[g]}</span>${g === o ? `<button data-a="flow" data-g="${g}">Schritt für Schritt</button>` : `<span>${p ? 'Freiwillig' : nd.length ? `${nd.filter(isDone).length} von ${nd.length}` : 'Freiwillig'}</span>`}</div><div class="end">${L.units(st, l).map(unit).join('')}</div>` : ''; };
+    const group = g => { const l = all.filter(h => h.group === g), nd = l.filter(need), n = nd.filter(isDone).length, op = isOpen(g); if (!l.length) return '';
+      const info = p || !nd.length ? 'Freiwillig' : n === nd.length ? 'Geschafft' : `${n} von ${nd.length}`;
+      return `<div class="fold ${op ? 'op' : ''}"><button data-a="grp" data-v="${g}" aria-expanded="${op}"><span>${GS[g]}</span>${op && g === o ? '' : `<span class="mute">${info}</span>`}${CHEV}</button>${op && g === o ? `<button class="lnk" data-a="flow" data-g="${g}">Schritt für Schritt</button>` : ''}</div>${op ? L.units(st, l).map(unit).join('') : ''}`; };
     const qrow = q => { const v = q.d[k], e = q.ev.find(x => x.day === k); return `<div class="hab"><button class="chk" data-a="${v === 'a' || v === 'x' ? 'qopen' : 'qtick'}" data-id="${q.id}" aria-pressed="${v === 1}"><i class="tick"></i><span>Ohne ${esc(q.name)}<small>${v && v !== 1 ? 'Heute: ' + QV[v] : e ? 'Heute Anlass geplant' : runText(q)}</small></span></button><button class="more" data-a="qopen" data-id="${q.id}" aria-label="${esc(q.name)} ansehen">${CHEV}</button></div>`; };
-    return top('<button class="lnk" data-a="add">Neuer Habit</button>') + `<div class="pg">${p ? `<div class="note"><p>Du machst Pause. ${until(p)}Nichts zählt als Aussetzer.</p><button class="btn o" data-a="pend" data-v="h">Ich bin wieder da</button></div>` : ''}${askLate('h') ? `<div class="end" style="margin-top:20px">${lateRow('h')}</div>` : ''}
-      ${all.length ? L.GROUPS.map(group).join('') : `<p style="margin-top:24px">Noch keine Habits. Fang mit einem kleinen an.</p><button class="btn o" style="margin-top:20px" data-a="add">Neuer Habit</button>`}
-      ${w ? `<div class="end" style="margin-top:26px">${nav('wnext', 'Bereit für etwas Neues?', '', esc(w.name))}</div>` : ''}${qs.length ? `<div class="lb grp"><span>Ablegen</span></div><div class="end">${qs.map(qrow).join('')}</div>` : ''}</div>`;
+    return top('<button class="lnk" data-a="add">Neuer Habit</button>') + `<div class="pg menu">${p ? `<div class="note"><p>Du machst Pause. ${until(p)}Nichts zählt als Aussetzer.</p><button class="btn o" data-a="pend" data-v="h">Ich bin wieder da</button></div>` : ''}
+      <section><h3>Heute</h3><div>${lateRow('h')}${all.length ? L.GROUPS.map(group).join('') : '<p class="emp">Noch keine Habits. Fang mit einem kleinen an.</p>'}${w ? nav('wnext', 'Bereit für etwas Neues?', '', esc(w.name)) : ''}</div></section>
+      <section><h3>Ablegen</h3><div>${qs.map(qrow).join('')}${st.quit.some(q => !q.to) ? to('ablegen', 'Verlauf und Ziele') : to('ablegen', 'Etwas ablegen')}</div></section>
+      <section><h3>Überblick</h3><div>${to('woche', 'Diese Woche')}${to('alle', 'Alle Habits', st.habits.filter(h => !h.to).length || '')}</div></section></div>`;
   }
 
   /* ---------- To-dos ---------- */
   const RP = { '': 'Nie', w: 'Jede Woche', '2w': 'Alle 2 Wochen', m: 'Jeden Monat' }, todo = id => st.todo.find(t => t.id === id);
   const onDay = k => { const n = L.diff(L.today(), k); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : long(k); };
-  function todoRow(t, inList) {
-    const k = L.today(), n = L.todoLate(t, k), sub = [inList && t.d && !n ? onDay(t.d) : '', n ? n === 1 ? 'seit gestern' : `seit ${n < 7 ? date(t.d, { weekday: 'long' }) : date(t.d, { day: 'numeric', month: 'long' })}` : t.h && t.h + ' Uhr', t.r && RP[t.r], inList ? '' : esc(t.l)].filter(Boolean).join(', ');
+  /* when: Tag dazuschreiben, inList: Name der Liste weglassen */
+  function todoRow(t, when, inList) {
+    const k = L.today(), n = L.todoLate(t, k), sub = [when && t.d && !n ? onDay(t.d) : '', n ? n === 1 ? 'seit gestern' : `seit ${n < 7 ? date(t.d, { weekday: 'long' }) : date(t.d, { day: 'numeric', month: 'long' })}` : t.h && t.h + ' Uhr', t.r && RP[t.r], inList ? '' : esc(t.l)].filter(Boolean).join(', ');
     return `<div class="todo ${t.done ? 'ok' : ''}"><button class="chk sq" data-a="ttick" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.t)}: erledigt"><i class="tick"></i></button><button class="nm" data-a="tedit" data-id="${t.id}">${esc(t.t)}${sub && !t.done ? `<small>${sub}</small>` : ''}</button></div>`;
   }
-  const todoBox = l => l.length ? `<div class="end">${l.map(t => todoRow(t, at.todos === 'listen')).join('')}</div>` : '';
+  const todoBox = (l, when, inList) => l.length ? `<div class="end">${l.map(t => todoRow(t, when, inList)).join('')}</div>` : '', listed = n => L.todosFor(st, L.today(), 'listen', n);
+  const goldRow = (a, t) => `<button class="row addr" data-a="${a}"><span>${t}</span><span aria-hidden="true">+</span></button>`;
   function todos() {
-    const k = L.today(), v = at.todos, get = (w, l) => L.todosFor(st, k, w, l); let b = '';
-    if (v === 'heute') {
-      const l = get('heute'), old = l.find(t => L.todoLate(t, k) >= 3);
-      b = (old ? `<div class="note"><p><b>${esc(old.t)}</b> liegt seit ${L.todoLate(old, k)} Tagen. Ist das noch wichtig?</p><div class="chips" style="margin-top:12px">${[['heute', 'Ja, heute'], ['morgen', 'Morgen'], ['nie', 'Ohne Termin'], ['weg', 'Löschen']].filter(x => x[0] !== 'nie' || !old.r).map(([x, n]) => `<button data-a="told" data-id="${old.id}" data-v="${x}">${n}</button>`).join('')}</div></div>` : '')
-        + (l.length ? `<div style="margin-top:20px">${todoBox(l)}</div>${l.every(t => t.done) ? '<p class="mute" style="margin-top:16px">Alles erledigt für heute.</p>' : ''}` : '<p class="mute" style="margin-top:24px">Heute steht nichts an.</p>');
-    } else if (v === 'spaeter') {
-      const l = get('spaeter'); b = [...new Set(l.map(t => t.d))].sort().map(d => `<div class="lb grp"><span>${onDay(d)}</span></div>${todoBox(l.filter(t => t.d === d))}`).join('') || '<p class="mute" style="margin-top:24px">Noch nichts geplant.</p>';
-    } else {
-      const sec = n => { const l = get('listen', n); return `<div class="lb grp">${n ? `<button class="ln" data-a="ledit" data-v="${esc(n)}" aria-label="Liste ${esc(n)} ändern">${esc(n)}</button>` : '<span>Ohne Termin</span>'}<button class="plus" data-a="lpick" data-v="${esc(n)}" aria-pressed="${list === n}" aria-label="Neu in ${esc(n) || 'Ohne Termin'}">+</button></div>${todoBox(l) || '<p class="mute end emp">Leer</p>'}`; };
-      const n = st.todo.filter(t => t.done).length; b = ['', ...st.lists].map(sec).join('') + `<button class="btn o" style="margin-top:26px" data-a="lnew">Neue Liste</button>${n ? `<div class="end" style="margin-top:26px">${to('done', 'Erledigt', n)}</div>` : ''}`;
-    }
-    const ph = v === 'heute' ? 'Neu für heute' : v === 'spaeter' ? 'Neu für später' : list ? 'Neu in ' + list : 'Neu ohne Termin';
-    return top() + `<div class="pg"><form class="add" id="tf"><input id="tq" maxlength="200" value="${esc(draft)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off" enterkeyhint="done"><button class="btn">Eintragen</button></form>${b}</div>`;
+    const k = L.today(), l = L.todosFor(st, k, 'heute'), old = l.find(t => L.todoLate(t, k) >= 3), soon = L.todosFor(st, k, 'spaeter'), open = n => listed(n).filter(t => !t.done).length, none = listed('').length, done = st.todo.filter(t => t.done).length;
+    return top() + `<div class="pg menu">${old ? `<div class="note"><p><b>${esc(old.t)}</b> liegt seit ${L.todoLate(old, k)} Tagen. Ist das noch wichtig?</p><div class="chips" style="margin-top:12px">${[['heute', 'Ja, heute'], ['morgen', 'Morgen'], ['nie', 'Ohne Termin'], ['weg', 'Löschen']].filter(x => x[0] !== 'nie' || !old.r).map(([x, n]) => `<button data-a="told" data-id="${old.id}" data-v="${x}">${n}</button>`).join('')}</div></div>` : ''}
+      <section><h3>Heute</h3><div>${l.map(t => todoRow(t)).join('') || '<p class="emp mute">Heute steht nichts an.</p>'}${l.some(t => t.done) ? '<p class="emp mute">Erledigtes verschwindet morgen von selbst.</p>' : ''}${goldRow('tnew', 'Neues To-do')}</div></section>
+      ${soon.length ? `<section><h3>Demnächst</h3><div>${soon.map(t => todoRow(t, 1)).join('')}</div></section>` : ''}
+      <section><h3>Listen</h3><div>${st.lists.map(n => to('liste', esc(n), open(n) || '', '', esc(n))).join('')}${none ? to('ohne', 'Ohne Termin', open('') || '') : ''}${goldRow('lnew', 'Neue Liste')}${done ? to('done', 'Erledigt', done) : ''}</div></section></div>`;
   }
+  /* Eine Liste mit Eingabefeld. Ohne Namen: alles ohne Termin und ohne Liste */
+  const listPage = n => page(esc(n) || 'Ohne Termin', '', `<form class="add" id="tf"><input id="tq" maxlength="200" value="${esc(draft)}" placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" autocomplete="off" enterkeyhint="done"><button class="btn">Eintragen</button></form><div style="margin-top:20px">${todoBox(listed(n), 1, 1) || '<p class="mute">Noch leer.</p>'}</div>`, n ? `<button class="lnk" data-a="ledit" data-v="${esc(n)}">Ändern</button>` : '');
   function todoDialog() {
     const k = L.today(), w = td.pick ? 'datum' : !td.d ? 'nie' : td.d === k ? 'heute' : td.d === L.addDays(k, 1) ? 'morgen' : 'datum', chips = (a, l, v, n) => `<div class="chips" role="group" aria-label="${n}">${l.map(([x, t]) => `<button data-a="${a}" data-v="${esc(x)}" aria-pressed="${x === v}">${esc(t)}</button>`).join('')}</div>`;
     dialog(`<label for="tt" style="margin-top:0">${td.id ? 'To-do' : 'Neues To-do'}</label><input id="tt" maxlength="200" value="${esc(td.t)}" placeholder="Was steht an?" autocomplete="off" enterkeyhint="done"><p class="lb">Wann</p>${chips('tw', [['heute', 'Heute'], ['morgen', 'Morgen'], ['datum', 'Datum'], ['nie', 'Ohne Termin']], w, 'Wann')}
@@ -182,9 +182,8 @@
 
   /* ---------- Challenges ---------- */
   function challenges() {
-    if (at.challenges === 'album') return album();
-    const k = L.today(), s = st.sk.cur && skill(st.sk.cur.id), p = paused('c');
-    if (p) return `<div class="top"><h2>${AREA.challenges}</h2>${tabs(VIEWS.challenges)}<div class="nxt"><h1>Du machst Pause.</h1><p class="tip">${until(p)}Nichts läuft dir weg.</p></div></div><div class="low">${lateRow('c')}${s && st.sk.cur.from ? row('sk', s.t, st.sk.cur.days.includes(k) ? 'Geübt' : 'Wartet') : ''}<button class="btn" data-a="pend" data-v="c">Ich bin wieder da</button><button class="btn t" data-a="pause" data-v="c">Pause ändern</button></div>`;
+    const k = L.today(), s = st.sk.cur && skill(st.sk.cur.id), p = paused('c'), alb = to('album', 'Album', `${L.lived(st, C, SKILLS).filter(l => l.day.slice(0, 7) === k.slice(0, 7)).length || 'Noch nichts'} erlebt`);
+    if (p) return `<div class="top"><h2>${AREA.challenges}</h2><div class="nxt"><h1>Du machst Pause.</h1><p class="tip">${until(p)}Nichts läuft dir weg.</p></div></div><div class="low">${lateRow('c')}${s && st.sk.cur.from ? row('sk', s.t, st.sk.cur.days.includes(k) ? 'Geübt' : 'Wartet') : ''}${alb}<button class="btn" data-a="pend" data-v="c">Ich bin wieder da</button><button class="btn t" data-a="pause" data-v="c">Pause ändern</button></div>`;
     const d = day(k), c = d.c, x = chal(c.id), b = st.big.cur, bx = b && chal(b.id);
     const missed = L.bigMissed(st, k), bigNow = b && b.on === k, bigDone = st.big.log.find(l => l.ok && L.monday(l.to) === L.monday(k));
     let head, act;
@@ -192,7 +191,7 @@
       head = `<h1>${bx.t}</h1><p class="tip">${['Heute', b.time && b.time + ' Uhr', b.who && 'mit ' + esc(b.who)].filter(Boolean).join(', ')}</p>`;
       act = `<button class="btn" data-a="bigdone">Ich habe es erlebt</button><button class="btn t" data-a="big">Termin ändern</button>`;
     } else if (c.done) {
-      head = `<h1>${c.text ? '„' + esc(c.text) + '“' : 'Geschafft.'}</h1><p class="tip">${x.t}</p>`;
+      head = `<h1>${c.text ? '„' + esc(c.text) + '“' : 'Geschafft.'}</h1><p class="tip">${x.t}. Steht jetzt im Album.</p>`;
       act = `<button class="btn o" data-a="cmemo">${c.text || c.good ? 'Erlebnis ansehen' : 'Kurz festhalten'}</button>`;
     } else {
       head = `<h1>${x.t}</h1><p class="tip">${c.ok ? 'Leg das Handy weg und mach es.' : x.tip}</p>`;
@@ -202,7 +201,7 @@
     const q = s && st.sk.cur.from && L.skillState(st.sk.cur, s, k, st);
     const sk = !s ? row('skdraw', 'Skill-Challenge', '<em>Aufdecken</em>') : !q ? row('sk', s.t, '<em>Neu</em>') : row('sk', s.t, q.done >= q.total ? '<em>Zeit für den Beweis</em>' : q.left < 0 ? '<em>Zeit ist um</em>' : q.today ? 'Geübt' : `Tag ${q.no} von ${q.total}`);
     const bg = bigNow ? '' : missed ? row('bigask', bx.t, '<em>Hat es geklappt?</em>') : b ? row('big', bx.t, b.on ? `${inWeek(b.on, k)}${b.time ? ', ' + b.time : ''}` : '<em>Termin wählen</em>') : bigDone ? row('bmemo', chal(bigDone.id).t, 'Erlebt', `data-k="${bigDone.to}"`) : '';
-    return `<div class="top"><h2>${AREA.challenges}</h2>${tabs(VIEWS.challenges)}<div class="nxt">${head}</div></div><div class="low">${lateRow('c')}${bigNow && !c.done ? row('cinfo', x.t, c.ok ? 'Läuft' : 'Challenge') : ''}${sk}${bg}${act}</div>`;
+    return `<div class="top"><h2>${AREA.challenges}</h2><div class="nxt">${head}</div></div><div class="low">${lateRow('c')}${bigNow && !c.done ? row('cinfo', x.t, c.ok ? 'Läuft' : 'Challenge') : ''}${sk}${bg}${alb}${act}</div>`;
   }
   function ende() {
     const k = L.today(), v = L.view(st, k), n = v.lights.filter(Boolean).length, d = day(k);
@@ -230,10 +229,10 @@
       <div class="leg">${['d', 'm', 'x', 'o', 'f', 's'].filter(c => seen.has(c)).map(c => `<span>${mk(c)}${SAY[c]}</span>`).join('')}</div><p class="mute" style="margin-top:10px">Tipp auf eine Zeile für mehr oder oben auf einen Tag, um etwas nachzutragen.</p>` : '<p class="mute">In dieser Woche gibt es keine Habits.</p>';
     const calm = cur ? st.habits.filter(h => h.calm && !h.to && (h.check || h.calm) <= L.addDays(now, -7)) : [], sits = cur && hs.find(h => !h.calm && L.strength(st, h, now) >= SITS);
     const sc = st.screen[m];
-    return `${top()}<div class="pg head wknav"><button class="arr" data-a="wk" data-n="-7" aria-label="Woche zurück" ${m <= L.addDays(L.monday(L.firstDay(st) || now), -7) ? 'disabled' : ''}>‹</button><div style="text-align:center"><h3>${cur ? 'Diese Woche' : 'Woche'}</h3><p class="mute">${span(m)}</p></div><button class="arr" data-a="wk" data-n="7" aria-label="Woche vor" ${end >= now ? 'disabled' : ''}>›</button></div><div class="pg">
+    return page('Habits', '', `<div class="pg head wknav"><button class="arr" data-a="wk" data-n="-7" aria-label="Woche zurück" ${m <= L.addDays(L.monday(L.firstDay(st) || now), -7) ? 'disabled' : ''}>‹</button><div style="text-align:center"><h3>${cur ? 'Diese Woche' : 'Woche'}</h3><p class="mute">${span(m)}</p></div><button class="arr" data-a="wk" data-n="7" aria-label="Woche vor" ${end >= now ? 'disabled' : ''}>›</button></div><div class="pg">
     ${calm.map(h => `<div class="note"><p><b>${esc(h.name)}</b> läuft allein. Klappt es noch?</p><div class="seg" style="grid-template-columns:1fr 1fr;margin-top:12px"><button data-a="calmok" data-id="${h.id}">Ja</button><button data-a="calmback" data-id="${h.id}">Nicht mehr</button></div></div>`).join('')}
     <div style="margin-top:18px">${table}</div>${sits ? `<div class="note"><p><b>${esc(sits.name)}</b> sitzt. Machst du es schon, ohne daran zu denken?</p><button class="btn o" data-a="habit" data-id="${sits.id}">Ansehen</button></div>` : ''}
-    <section class="end">${to('screen', 'Bildschirmzeit', sc == null ? '<em>Eintragen</em>' : `${dur(sc)} am Tag`)}</section></div>`;
+    <section class="end">${to('screen', 'Bildschirmzeit', sc == null ? '<em>Eintragen</em>' : `${dur(sc)} am Tag`)}</section></div>`, '', 1);
   }
 
   /* ---------- Rückblick am Sonntag ---------- */
@@ -263,10 +262,12 @@
   function paintWeek() { const m = rb, now = L.today(); setTimeout(() => { const e = $('#rbp'); if (!e || e.querySelector('canvas')) return; e.prepend(Scene.pano(MOOD[+m.slice(5, 7) - 1], seed(m), L.season(m), L.season(L.addDays(m, 6)), wdays(m).map(k => k > now || k < L.firstDay(st) ? null : L.view(st, k)), 960, 760)); }, 0); }
 
   /* ---------- Unterseiten von Woche und Mehr ---------- */
-  const page = (t, sub, html, extra = '') => { const p = pages.at(-2), up = p ? PAGES[p.p].name(p.id) : tab === 'habits' && at.habits === 'woche' ? thisWeek() === L.monday(L.today()) ? 'Diese Woche' : 'Woche' : tab === 'start' && rb ? 'Rückblick' : AREA[tab]; return `<div class="top"><div class="head"><button class="back" data-a="back"><i class="chev" aria-hidden="true"></i><span>${esc(up)}</span></button>${extra}</div><h2 style="margin-top:8px;overflow-wrap:anywhere">${t}</h2>${sub ? `<p class="mute" style="margin-top:4px">${sub}</p>` : ''}</div><div class="pg">${html}</div>`; };
+  const page = (t, sub, html, extra = '', wide) => { const p = pages.at(-2), up = p ? PAGES[p.p].name(p.id) : tab === 'start' && rb ? 'Rückblick' : AREA[tab]; return `<div class="top"><div class="head"><button class="back" data-a="back"><i class="chev" aria-hidden="true"></i><span>${esc(up)}</span></button>${extra}</div><h2 style="margin-top:8px;overflow-wrap:anywhere">${t}</h2>${sub ? `<p class="mute" style="margin-top:4px">${sub}</p>` : ''}</div>${wide ? html : `<div class="pg">${html}</div>`}`; };
   const alive = id => st.habits.find(h => h.id === id), bundle = id => st.bundles.find(b => b.id === id), inB = id => st.habits.filter(h => !h.to && h.b === id);
   const hrow = h => { const r = rhythm(h); return nav('habit', esc(h.name), h.calm ? 'Läuft allein' : r === 'Täglich' ? '' : r.replace('-mal pro Woche', '× pro Woche'), '', `data-id="${h.id}"`); };
   const PAGES = {
+    woche: { name: () => thisWeek() === L.monday(L.today()) ? 'Diese Woche' : 'Woche', html: () => woche() }, alle: { name: () => 'Alle Habits', html: () => habitsAll() }, ablegen: { name: () => 'Ablegen', html: () => habitsQuit() }, album: { name: () => 'Album', html: () => album() },
+    liste: { name: id => id, ok: id => st.lists.includes(id), html: id => listPage(id) }, ohne: { name: () => 'Ohne Termin', html: () => listPage('') },
     habit: { name: id => alive(id)?.name, ok: alive, html(id) {
       const h = alive(id), now = L.today(), m = thisWeek(), ds = wdays(m), upto = upTo(m), f = Math.round(L.strength(st, h, upto) * 100), was = h.from < m ? Math.round(L.strength(st, h, L.addDays(m, -1)) * 100) : null, d = was == null ? 0 : f - was, p = L.planOn(h, upto), goal = L.weekGoal(st, h, upto), cur = m === L.monday(now);
       const days = ds.map((k, i) => { const c = L.cell(st, h, k, now); return `<button data-a="past" data-id="${id}" data-k="${k}" class="${c} ${k === now ? 'now' : ''}" aria-pressed="${c === 'd' || c === 'm'}" aria-label="${long(k)}: ${SAY[c]}" ${c === '' || c === 'z' ? 'disabled' : ''}>${DAYS[i]}<span>${+k.slice(8)}.</span></button>`; }).join('');
@@ -286,12 +287,12 @@
       const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone, sw = (v, t) => `<button class="row nx" data-a="area" data-v="${v}" aria-pressed="${has(v)}"><span>${AREA[v]}<small>${t}</small></span><span class="sw"><i></i></span></button>`;
       const ps = [['c', 'challenges'], ['h', 'habits']].filter(x => has(x[1]));
       return page('Einstellungen', '', `<section><h3>Bereiche</h3>${sw('challenges', 'Tag, Woche, Skill, Album')}${sw('todos', 'Heute, Demnächst, Listen')}${sw('habits', 'Heute, Woche, Ablegen')}</section>${ps.length ? `<section><h3>Pause</h3>${ps.map(([a, v]) => pauseRow(a, AREA[v])).join('')}</section>` : ''}
-        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.11.1</p>`).replace('class="pg"', 'class="pg menu"');
+        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.12</p>`).replace('class="pg"', 'class="pg menu"');
     } },
     bundle: { name: id => bundle(id)?.name, ok: id => bundle(id) && inB(id).length, html(id) { const b = bundle(id); return page(esc(b.name), ['Bündel', GS[b.group], esc(b.anchor)].filter(Boolean).join(', '), `<div style="margin-top:22px">${inB(id).map(hrow).join('')}</div><button class="btn o" style="margin-top:24px" data-a="bedit" data-id="${id}">Bündel ändern</button>`); } },
     wish: { name: () => 'Warteliste', ok: () => st.wish.length, html: () => page('Warteliste', 'Drei Habits bauen gleichzeitig auf. Läuft einer, schlägt Daily den nächsten vor.', `<div style="margin-top:22px">${st.wish.map(w => nav('wopen', esc(w.name), GS[w.group], w.b ? esc(bundle(w.b)?.name) : '', `data-id="${w.id}"`)).join('')}</div><button class="btn o" style="margin-top:24px" data-a="wall">Alle jetzt starten</button>`) },
     backup: { name: () => 'Sicherung', html: () => page('Sicherung', `Letzte Sicherung: ${st.backup ? date(st.backup, { day: 'numeric', month: 'long', year: 'numeric' }) : 'noch keine'}`, '<p style="margin-top:16px">Deine Einträge und Fotos liegen nur auf diesem Gerät. Speichere ab und zu eine Datei, zum Beispiel in „Dateien“.</p><p class="mute" style="margin-top:10px">Videos sind dafür zu groß, in der Datei steckt nur ihr Vorschaubild. Sichere sie einzeln über „Teilen oder sichern“.</p><button class="btn o" style="margin-top:22px" data-a="export">Sicherung speichern</button><button class="btn t" data-a="import">Sicherung einspielen</button>') },
-    how: { name: () => 'So funktioniert Daily', html: () => page('So funktioniert Daily', '', `<div class="txt"><p><b>Habits</b> sind Dinge, die du werden oder lassen willst. Die Festigkeit zeigt, wie sehr sie schon sitzen.</p><p><b>To-dos</b> hakst du ab, und sie sind weg. Was liegen bleibt, wandert auf den nächsten Tag. Nach drei Tagen fragt Daily, ob es noch wichtig ist. Mitteilungen kann Daily nicht schicken.</p><p><b>Challenges</b> zieht der Zufall: jeden Tag eine kleine, einmal pro Woche ein größeres Erlebnis und dazu ein Skill in 1 bis 3 Wochen. Tauschen geht nur, wenn etwas wirklich nicht möglich ist. Deine Rückmeldung bestimmt, wie viel dir der Zufall zutraut.</p><p><b>Dein Weg</b> hält bei jedem Skill den Fortschritt fest: zum Anfang und dann jede Woche ein Foto oder kurzes Video. Hast du den Skill geschafft, steht der ganze Weg im Album.</p><p>Das Bild zeigt, was du erlebst. In den drei Hütten brennt Licht, wenn du die Challenge geschafft, deinen Skill geübt oder das Erlebnis der Woche erlebt hast, und mit jedem Licht wird es klarer. Tageslicht und Jahreszeit laufen draußen mit.</p><p><b>Der Rückblick</b> steht jeden Sonntag oben im Start. Ein Habit hält, solange du ihn jede Woche zu mindestens 70 Prozent schaffst. Pausen zählen nicht mit.</p><p class="mute">Ein Tag endet bei Daily erst um 4 Uhr morgens.</p></div>`) },
+    how: { name: () => 'So funktioniert Daily', html: () => page('So funktioniert Daily', '', `<div class="txt"><p><b>Habits</b> sind Dinge, die du werden oder lassen willst. Die Festigkeit zeigt, wie sehr sie schon sitzen.</p><p><b>To-dos</b> hakst du ab, und sie sind weg. Erledigtes verschwindet am nächsten Tag und steht noch 30 Tage unter „Erledigt“. Was liegen bleibt, wandert auf den nächsten Tag. Nach drei Tagen fragt Daily, ob es noch wichtig ist. Mitteilungen kann Daily nicht schicken.</p><p><b>Challenges</b> zieht der Zufall: jeden Tag eine kleine, einmal pro Woche ein größeres Erlebnis und dazu ein Skill in 1 bis 3 Wochen. Was du geschafft hast, landet von selbst im Album. Tauschen geht nur, wenn etwas wirklich nicht möglich ist. Deine Rückmeldung bestimmt, wie viel dir der Zufall zutraut.</p><p><b>Dein Weg</b> hält bei jedem Skill den Fortschritt fest: zum Anfang und dann jede Woche ein Foto oder kurzes Video. Hast du den Skill geschafft, steht der ganze Weg im Album.</p><p>Das Bild zeigt, was du erlebst. In den drei Hütten brennt Licht, wenn du die Challenge geschafft, deinen Skill geübt oder das Erlebnis der Woche erlebt hast, und mit jedem Licht wird es klarer. Tageslicht und Jahreszeit laufen draußen mit.</p><p><b>Der Rückblick</b> steht jeden Sonntag oben im Start. Ein Habit hält, solange du ihn jede Woche zu mindestens 70 Prozent schaffst. Pausen zählen nicht mit.</p><p class="mute">Ein Tag endet bei Daily erst um 4 Uhr morgens.</p></div>`) },
     home: { name: () => 'Home-Bildschirm', html: () => page('Auf den Home-Bildschirm', '', '<p style="margin-top:16px">Öffne Daily in Safari, tippe auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“. Die App dort hat ihren eigenen Speicher.</p>') }
   };
   /* Zeigt die oberste Unterseite. Gibt es ihren Inhalt nicht mehr, geht es eine Ebene zurück. */
@@ -345,12 +346,12 @@
     const cp = L.compass(st, C, SKILLS, now), min = Math.min(...Object.values(cp)), low = Object.keys(cp).filter(a => cp[a] === min);
     const hint = !Object.values(cp).some(Boolean) ? 'Noch leer' : low.length === Object.keys(cp).length ? 'Ausgeglichen' : low.length > 1 ? `${low.length} Bereiche ${min ? 'selten' : 'fehlen'}` : `${C.AREAS[low[0]]} ${min ? 'selten' : 'fehlt'}`;
     const best = lv.find(l => l.text && l.good === 3) || lv.find(l => l.text);
-    return `${top()}<div class="pg head wknav"><button class="arr" data-a="mon" data-n="-1" aria-label="Monat zurück" ${m <= (L.firstDay(st) || now).slice(0, 7) ? 'disabled' : ''}>‹</button><div style="text-align:center"><h3>${date(m + '-01', { month: 'long' })}</h3><p class="mute">${m.slice(0, 4)}</p></div><button class="arr" data-a="mon" data-n="1" aria-label="Monat vor" ${m >= now.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    return page('Album', '', `<div class="pg head wknav"><button class="arr" data-a="mon" data-n="-1" aria-label="Monat zurück" ${m <= (L.firstDay(st) || now).slice(0, 7) ? 'disabled' : ''}>‹</button><div style="text-align:center"><h3>${date(m + '-01', { month: 'long' })}</h3><p class="mute">${m.slice(0, 4)}</p></div><button class="arr" data-a="mon" data-n="1" aria-label="Monat vor" ${m >= now.slice(0, 7) ? 'disabled' : ''}>›</button></div>
     <div class="pano" id="pano"><div>${ds.map(k => `<button data-a="show" data-k="${k}" aria-label="${long(k)}" ${k > now ? 'disabled' : ''}></button>`).join('')}</div></div>
-    <div class="pg"><p class="mute">Jeder Streifen ist ein Tag, jedes Licht ein Erlebnis.</p>
+    <div class="pg"><p class="mute">Geschaffte Challenges landen hier von selbst. Jeder Streifen ist ein Tag, jedes Licht ein Erlebnis.</p>
     <div class="stats"><div><b>${lv.length}</b>${lv.length === 1 ? 'Erlebnis' : 'Erlebnisse'}</div><div><b>${lv.filter(l => l.first).length}</b>zum ersten Mal</div><div><b>${lv.filter(l => l.good === 3).length}</b>sehr gutgetan</div></div>
     ${best ? `<p class="qt" style="font-size:27px;margin-top:34px">„${esc(best.text)}“</p>` : ''}
-    <section><h3>Was du erlebt hast</h3>${lv.length ? lived(lv) : '<p class="mute">Dein erstes Erlebnis in diesem Monat landet hier.</p>'}</section><section class="end">${to('compass', 'Kompass', hint)}${pauseRow('c', 'Pause')}</section></div>`;
+    <section><h3>Was du erlebt hast</h3>${lv.length ? lived(lv) : '<p class="mute">Dein erstes Erlebnis in diesem Monat landet hier.</p>'}</section><section class="end">${to('compass', 'Kompass', hint)}${pauseRow('c', 'Pause')}</section></div>`, '', 1);
   }
   /* Jeder Monat hat im Album sein eigenes Licht. */
   const MOOD = ['dawn', 'day', 'dawn', 'day', 'dawn', 'day', 'dusk', 'dusk', 'dawn', 'day', 'dusk', 'day'];
@@ -362,8 +363,8 @@
   const pauseRow = (a, t) => { const p = paused(a); return nav('pause', t, p ? p.to ? `Bis ${short(p.to)}` : 'An' : 'Aus', '', `data-v="${a}"`); };
   function habitsAll() {
     const live = st.habits.filter(h => !h.to), names = l => l.map(x => esc(x.name)).join(', '), item = (h, up) => `<div class="row"><span>${esc(h.name)}</span>${up ? upBtn(h) : ''}</div>`;
-    return top(live.length > 1 ? `<button class="lnk" data-a="sort" aria-pressed="${sorting}">${sorting ? 'Fertig' : 'Ordnen'}</button>` : '') + `<div class="pg">${L.GROUPS.map(g => { const us = L.units(st, live.filter(h => h.group === g)); return us.length ? `<p class="lb grp">${GS[g]}</p><div class="end">${us.map((u, i) => sorting ? u.b ? `<div class="row"><span>${esc(u.b.name)}</span>${i ? upBtn(u.b) : ''}</div><div class="bun">${u.hs.map(item).join('')}</div>` : item(u.hs[0], i) : u.b ? to('bundle', esc(u.b.name), u.hs.length, names(u.hs), u.b.id) : hrow(u.hs[0])).join('')}</div>` : ''; }).join('')}${live.length ? '' : '<p style="margin-top:24px">Noch keine Habits. Fang mit einem kleinen an.</p>'}
-    ${sorting ? '' : `<button class="btn o" style="margin-top:24px" data-a="add">Neuer Habit</button><p class="lb grp">Außerdem</p><div class="end">${st.wish.length ? to('wish', 'Warteliste', st.wish.length, names(st.wish)) : ''}${pauseRow('h', 'Pause')}</div>`}</div>`;
+    return page('Alle Habits', '', `${L.GROUPS.map(g => { const us = L.units(st, live.filter(h => h.group === g)); return us.length ? `<p class="lb grp">${GS[g]}</p><div class="end">${us.map((u, i) => sorting ? u.b ? `<div class="row"><span>${esc(u.b.name)}</span>${i ? upBtn(u.b) : ''}</div><div class="bun">${u.hs.map(item).join('')}</div>` : item(u.hs[0], i) : u.b ? to('bundle', esc(u.b.name), u.hs.length, names(u.hs), u.b.id) : hrow(u.hs[0])).join('')}</div>` : ''; }).join('')}${live.length ? '' : '<p style="margin-top:24px">Noch keine Habits. Fang mit einem kleinen an.</p>'}
+    ${sorting ? '' : `<button class="btn o" style="margin-top:24px" data-a="add">Neuer Habit</button><p class="lb grp">Außerdem</p><div class="end">${st.wish.length ? to('wish', 'Warteliste', st.wish.length, names(st.wish)) : ''}${pauseRow('h', 'Pause')}</div>`}`, live.length > 1 ? `<button class="lnk" data-a="sort" aria-pressed="${sorting}">${sorting ? 'Fertig' : 'Ordnen'}</button>` : '');
   }
   /* Ablegen: groß die Zeit seit dem letzten Mal, darunter der heutige Tag */
   const without = q => SMOKE.test(q.name) && !/vape|snus|dampf/i.test(q.name) ? 'rauchfrei' : DRINK.test(q.name) ? 'alkoholfrei' : 'ohne ' + esc(q.name);
@@ -375,7 +376,7 @@
       return `<section class="qc"><button class="run" data-a="qopen" data-id="${q.id}"><span><span class="mute">${esc(q.name)}</span><span class="big"><b>${r.n}</b> ${r.n === 1 ? 'Tag' : 'Tage'} ${without(q)}</span></span>${CHEV}</button>
         <div class="fest"><i style="width:${r.n / r.next * 100}%"></i></div><p class="mute" style="margin-top:8px">${r.last === k ? 'Morgen beginnt ein neuer freier Tag.' : `Seit ${date(r.since, { day: 'numeric', month: 'long', ...(r.since.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) })}. ${r.n ? `Nächstes Ziel: ${r.next} Tage, noch ${r.next - r.n}` : `Erstes Ziel: ${r.next} Tage`}.`}${more ? `<br>${more[0].toUpperCase() + more.slice(1)}.` : ''}</p>
         ${s.open.length ? `<div class="note"><p>${s.open.length === 1 ? 'Ein Tag ist' : s.open.length + ' Tage sind'} noch offen.</p><button class="btn o" data-a="qfill" data-id="${q.id}">${s.open.length === 1 ? 'War frei' : 'Waren alle frei'}</button></div>` : ''}${qseg({ ...q, name: 'Heute' }, k)}<button class="btn t" data-a="urge" data-id="${q.id}">Ich habe gerade Lust darauf</button></section>`; };
-    return top(qs.length ? '<button class="lnk" data-a="qnew">Hinzufügen</button>' : '') + `<div class="pg">${qs.length ? qs.map(card).join('') : '<p style="margin-top:24px">Hier siehst du, wie lange du schon ohne etwas auskommst, zum Beispiel ohne Rauchen oder Alkohol.</p><button class="btn o" style="margin-top:20px" data-a="qnew">Etwas ablegen</button>'}</div>`;
+    return page('Ablegen', '', `${qs.length ? qs.map(card).join('') : '<p style="margin-top:24px">Hier siehst du, wie lange du schon ohne etwas auskommst, zum Beispiel ohne Rauchen oder Alkohol.</p><button class="btn o" style="margin-top:20px" data-a="qnew">Etwas ablegen</button>'}`, qs.length ? '<button class="lnk" data-a="qnew">Hinzufügen</button>' : '');
   }
   const framed = () => { try { return window.top !== window; } catch { return true; } };
 
@@ -391,8 +392,8 @@
     const app = $('#app'), k = L.today(), closed = st.ready && !!st.days[k]?.closed && tab === 'start' && !pages.length;
     if (st.ready) ensure(k);
     if (rb && !L.reviewOpen(k)) rb = null;
-    const html = !st.ready ? start() : (pages.length && sub()) || (rb && tab === 'start' ? review() : closed ? ende() : tab === 'start' ? overview() : tab === 'habits' ? { heute: habitsToday, woche, alle: habitsAll, ablegen: habitsQuit }[at.habits]() : tab === 'todos' ? todos() : challenges());
-    home = !st.ready || (!pages.length && !(rb && tab === 'start') && (tab === 'start' || (tab === 'challenges' && at.challenges === 'heute')));
+    const html = !st.ready ? start() : (pages.length && sub()) || (rb && tab === 'start' ? review() : closed ? ende() : tab === 'start' ? overview() : tab === 'habits' ? habitsToday() : tab === 'todos' ? todos() : challenges());
+    home = !st.ready || (!pages.length && !(rb && tab === 'start') && (tab === 'start' || tab === 'challenges'));
     app.className = home ? 'home' : '';
     const ns = ['start', ...L.AREAS.filter(has)];
     app.innerHTML = html + (st.ready ? `<nav aria-label="Bereiche"><div style="grid-template-columns:repeat(${ns.length},auto)">${ns.map(t => `<button data-a="tab" data-v="${t}" ${tab === t ? 'aria-current="page"' : ''}><span>${AREA[t]}</span></button>`).join('')}</div></nav>` : '');
@@ -423,7 +424,7 @@
   }
   function habRow(x) {
     const v = day(L.today()).h[x.id], off = !v && !L.due(st, x, L.today()) && !paused('h'), sub = v === 'mini' ? esc(x.mini) : [weekly(x) || (off ? 'Heute frei' : ''), x.mini && !v && L.slipped(st, x, L.today()) ? 'heute reicht klein' : '', esc(x.anchor)].filter(Boolean).join(', ');
-    return `<div class="hab"><button class="chk" data-a="hab" data-id="${x.id}" aria-pressed="${!!v}"><i class="tick"></i><span>${esc(x.name)}${sub ? `<small>${sub}</small>` : ''}</span></button>${x.mini && !v ? `<button class="pill" data-a="mini" data-id="${x.id}" aria-label="Kleine Version: ${esc(x.mini)}">Klein</button>` : ''}</div>`;
+    return `<div class="hab"><button class="chk" data-a="hab" data-id="${x.id}" aria-pressed="${!!v}"><i class="tick"></i><span>${esc(x.name)}${sub ? `<small>${sub}</small>` : ''}</span></button>${x.mini && !v && L.slipped(st, x, L.today()) ? `<button class="pill" data-a="mini" data-id="${x.id}" aria-label="Kleine Version: ${esc(x.mini)}">Klein</button>` : ''}</div>`;
   }
 
   /* Erlebnis der Woche */
@@ -602,20 +603,22 @@
   }
 
   /* ---------- Aktionen ---------- */
-  const go = t => { rb = null; tab = t; if (at[t]) at[t] = 'heute'; draft = list = ''; wk = mon = null; pages = []; sorting = false; render(); scrollTo(0, 0); };
-  const mark = (id, v) => { const h = day(L.today()).h; if (v) h[id] = v; else delete h[id]; save(); render(); };
+  const go = t => { rb = null; tab = t; openG.clear(); draft = ''; wk = mon = null; pages = []; sorting = false; render(); scrollTo(0, 0); };
+  const keepOpen = g => { if (tab === 'habits' && g && isOpen(g)) openG.set(g, true); };
+  const mark = (id, v) => { keepOpen(alive(id)?.group); const h = day(L.today()).h; if (v) h[id] = v; else delete h[id]; save(); render(); };
   const press = (b, on = true) => { b.parentElement.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === b && on)); };
   const drop = () => { const c = st.sk.cur; st.sk.log.push({ id: c.id, to: L.today(), ok: false, days: c.days, ...(c.b ? { b: c.b } : {}) }); };
   const A = {
     tab(b) { go(b.dataset.v); }, shut,
-    sub(b) { at[tab] = b.dataset.v; wk = mon = null; pages = []; sorting = false; draft = list = ''; render(); scrollTo(0, 0); },
+    grp(b) { const g = b.dataset.v; openG.set(g, !isOpen(g)); render(); },
+    /* Abhaken auf dem Start. Danach rückt das Nächste nach, ein doppelter Tipp soll es nicht gleich mit abhaken. */
+    quick(b) { const v = b.dataset.v, id = b.dataset.id, t = v === 'hab' ? alive(id)?.name : v === 'ttick' ? todo(id)?.t : ''; if (performance.now() < hold) return; hold = performance.now() + 600; if (t) toast(`Geschafft: ${t.length > 40 ? t.slice(0, 38).trim() + ' …' : t}`); A[v](b); },
     /* Ein ausgeschalteter Bereich macht Pause, damit nichts als Aussetzer zählt. Ein Termin bleibt dabei stehen. */
     area(b) { const v = b.dataset.v, a = { habits: 'h', challenges: 'c' }[v], k = L.today(), on = has(v); if (on && st.off.length === L.AREAS.length - 1) return toast('Ein Bereich muss bleiben');
       st.off = on ? [...st.off, v] : st.off.filter(x => x !== v); if (a) { const big = st.big.cur && { ...st.big.cur }; on ? L.startPause(st, k, 0, 0, a) : L.endPause(st, k, a); st.big.cur = big; } save(); render(); },
     tadd() {
-      const k = L.today(), t = draft.trim(); if (!t) return $('#tq').focus();
-      if (at.todos === 'spaeter') { td = { t, d: L.addDays(k, 1), h: '', r: '', l: '' }; draft = ''; $('#tq').value = ''; return todoDialog(); }
-      addTodo({ t, d: at.todos === 'heute' ? k : null, l: at.todos === 'heute' ? '' : list }); draft = ''; save(); render(); $('#tq').focus({ preventScroll: true });
+      const t = draft.trim(), p = pages.at(-1); if (!t) return $('#tq').focus();
+      addTodo({ t, l: p.p === 'liste' ? p.id : '' }); draft = ''; save(); render(); $('#tq').focus({ preventScroll: true });
     },
     ttick(b) { const t = L.todoTick(st, b.dataset.id, L.today(), newId()); save(); render(); if (t?.done && t.nx) toast(`Wieder am ${date(todo(t.nx).d, { weekday: 'long', day: 'numeric', month: 'long' })}`); },
     tnew() { td = { t: '', d: L.today(), h: '', r: '', l: '' }; todoDialog(); $('#tt').focus(); }, tedit(b) { const { id, t, d, h, r, l } = todo(b.dataset.id); td = { id, t, d, h, r, l }; todoDialog(); },
@@ -623,17 +626,16 @@
     tr(b) { keepTodo(); td.r = b.dataset.v; todoDialog(); }, tl(b) { keepTodo(); td.l = b.dataset.v; todoDialog(); },
     tsave() { const fresh = !td.id; if (!storeTodo()) { $('#tt').focus(); return toast('Schreib kurz auf, was ansteht'); } const w = td.d ? onDay(td.d) : td.l || 'Ohne Termin'; shut(); render(); toast(fresh ? `Eingetragen: ${w}` : 'Gespeichert'); },
     tdel() { st.todo = st.todo.filter(t => t.id !== td.id); save(); shut(); render(); toast('Gelöscht'); },
-    told(b) { const t = todo(b.dataset.id), k = L.today(), v = b.dataset.v; if (v === 'weg') st.todo = st.todo.filter(x => x !== t); else { if (t.r) t.base ||= t.d; t.d = v === 'nie' ? null : v === 'morgen' ? L.addDays(k, 1) : k; if (!t.d) t.h = ''; } save(); render(); if (v !== 'heute') toast(v === 'weg' ? 'Gelöscht' : v === 'morgen' ? 'Kommt morgen wieder' : 'Steht jetzt unter Listen'); },
-    lpick(b) { list = b.dataset.v; render(); scrollTo(0, 0); $('#tq').focus({ preventScroll: true }); },
+    told(b) { const t = todo(b.dataset.id), k = L.today(), v = b.dataset.v; if (v === 'weg') st.todo = st.todo.filter(x => x !== t); else { if (t.r) t.base ||= t.d; t.d = v === 'nie' ? null : v === 'morgen' ? L.addDays(k, 1) : k; if (!t.d) t.h = ''; } save(); render(); if (v !== 'heute') toast(v === 'weg' ? 'Gelöscht' : v === 'morgen' ? 'Kommt morgen wieder' : 'Steht jetzt unter „Ohne Termin“'); },
     lnew() { listForm(''); }, ledit(b) { listForm(b.dataset.v); },
     lsave(b) { const o = b.dataset.v, n = $('#lname').value.trim(); if (!n) { $('#lname').focus(); return toast('Gib der Liste einen Namen'); } if (st.lists.some(l => l !== o && l.toLowerCase() === n.toLowerCase())) return toast('Die Liste gibt es schon');
-      if (o) { st.lists = st.lists.map(l => l === o ? n : l); st.todo.forEach(t => { if (t.l === o) t.l = n; }); if (list === o) list = n; } else st.lists.push(n); save(); shut(); render(); },
-    ldel(b) { const o = b.dataset.v; st.lists = st.lists.filter(l => l !== o); st.todo.forEach(t => { if (t.l === o) t.l = ''; }); if (list === o) list = ''; save(); shut(); render(); toast('Liste gelöscht, die Einträge bleiben'); },
+      if (o) { st.lists = st.lists.map(l => l === o ? n : l); st.todo.forEach(t => { if (t.l === o) t.l = n; }); const p = pages.at(-1); if (p?.id === o) p.id = n; } else st.lists.push(n); save(); shut(); render(); },
+    ldel(b) { const o = b.dataset.v; st.lists = st.lists.filter(l => l !== o); st.todo.forEach(t => { if (t.l === o) t.l = ''; }); save(); shut(); render(); toast('Liste gelöscht, die Einträge bleiben'); },
     rb() { rb = L.monday(L.today()); render(); scrollTo(0, 0); },
     rbx() { rb = null; render(); scrollTo(0, 0); },
     rbw(b) { const y = scrollY; rb = L.addDays(rb, +b.dataset.n); render(); scrollTo(0, y); },
-    page(b) { pages.push({ p: b.dataset.v, id: b.dataset.id, y: scrollY }); render(); scrollTo(0, 0); $('.back')?.focus({ preventScroll: true }); },
-    back() { const p = pages.pop(); sorting = false; render(); scrollTo(0, p?.y || 0); },
+    page(b) { draft = ''; pages.push({ p: b.dataset.v, id: b.dataset.id, y: scrollY }); render(); scrollTo(0, 0); $('.back')?.focus({ preventScroll: true }); },
+    back() { const p = pages.pop(); sorting = false; draft = ''; if (p?.p === 'woche') wk = null; if (p?.p === 'album') mon = null; render(); scrollTo(0, p?.y || 0); },
     habit(b) { A.page({ dataset: { v: 'habit', id: b.dataset.id } }); },
     sort() { sorting = !sorting; render(); },
     add() { dialog('<h2>Neuer Habit</h2><button class="btn" style="margin-top:20px" data-a="new">Einen Habit</button><button class="btn o" data-a="many">Mehrere auf einmal</button><button class="btn t" data-a="shut">Abbrechen</button>', 'Neuer Habit'); },
@@ -642,7 +644,7 @@
     flow(b) { flow = { g: b.dataset.g, skip: new Set() }; step(); },
     fdone() { mark(flow.now[0], 1); step(); },
     fall() { flow.now.forEach(id => day(L.today()).h[id] = 1); save(); render(); step(); },
-    ball(b) { const hs = running().filter(h => h.b === b.dataset.id), d = day(L.today()).h; if (hs.every(isDone)) hs.forEach(h => delete d[h.id]); else hs.forEach(h => d[h.id] ||= 1); save(); render(); },
+    ball(b) { const hs = running().filter(h => h.b === b.dataset.id), d = day(L.today()).h; keepOpen(hs[0]?.group); if (hs.every(isDone)) hs.forEach(h => delete d[h.id]); else hs.forEach(h => d[h.id] ||= 1); save(); render(); },
     fmini() { mark(flow.now[0], 'mini'); step(); },
     fskip() { flow.now.forEach(id => flow.skip.add(id)); step(); },
     hab(b) { mark(b.dataset.id, day(L.today()).h[b.dataset.id] ? 0 : 1); if (flow) step(); }, mini(b) { mark(b.dataset.id, 'mini'); if (flow) step(); },
@@ -697,7 +699,7 @@
     cinfo() { const c = day(L.today()).c, x = chal(c.id); dialog(`<p class="mute">Challenge des Tages</p><h2 style="margin-top:4px">${x.t}</h2><p style="margin-top:10px">${x.tip}</p><button class="btn" data-a="cdone">Geschafft</button><button class="btn t" data-a="shut">Schließen</button>`, x.t); },
     cswap() { why('Dann zieht der Zufall eine andere. Das geht einmal am Tag.', 'cswapok', ['Es passt nicht in meinen Tag', 'Mein Körper macht das nicht mit', 'Dafür fehlt mir etwas']); },
     cswapok() { const k = L.today(), c = day(k).c; shut(); c.id = L.pick(st, C, SKILLS, k, c.id); c.swapped = true; c.ok = false; save(); render(); },
-    cdone() { const k = L.today(), c = day(k).c; c.ok = c.done = true; save(); if (!$('#dlg').hidden) shut(); render(); setTimeout(() => { /* nur wenn niemand inzwischen woanders ist */ if ($('#dlg').hidden && tab === 'challenges' && at.challenges === 'heute' && !pages.length && st.days[k]?.c?.done) { memo = { kind: 'c', day: k }; memoDialog(); } }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1700); },
+    cdone() { const k = L.today(), c = day(k).c; c.ok = c.done = true; save(); if (!$('#dlg').hidden) shut(); render(); setTimeout(() => { /* nur wenn niemand inzwischen woanders ist */ if ($('#dlg').hidden && (tab === 'challenges' || (tab === 'start' && !rb)) && !pages.length && st.days[k]?.c?.done) { memo = { kind: 'c', day: k }; memoDialog(); } }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1700); },
     cundo() { keepMemo(); const c = st.days[memo.day].c; shut(); c.done = false; c.feel = c.good = null; save(); render(); },
     cmemo() { memo = { kind: 'c', day: L.today() }; memoDialog(); }, bmemo(b) { memo = { kind: 'b', day: b.dataset.k }; memoDialog(); }, medit(b) { memo = { kind: b.dataset.v, day: b.dataset.k }; memoDialog(); },
     mset(b) { keepMemo(); const m = memoOf(), v = b.dataset.f === 'good' ? +b.dataset.v : b.dataset.v; m[b.dataset.f] = m[b.dataset.f] === v ? null : v; save(); memoDialog(); },
@@ -746,7 +748,7 @@
     bedit(b) { bundleDialog(st.bundles.find(x => x.id === b.dataset.id)); },
     bsave() { const b = st.bundles.find(x => x.id === editing), n = $('#bn').value.trim(); if (!n) return toast('Gib dem Bündel einen Namen'); b.name = n; b.anchor = $('#ba').value.trim(); b.group = $('#bg2').value; [...st.habits, ...st.wish].forEach(h => { if (h.b === b.id) h.group = b.group; }); save(); shut(); render(); toast('Gespeichert'); },
     bfree() { [...st.habits, ...st.wish].forEach(h => { if (h.b === editing) delete h.b; }); save(); shut(); render(); toast('Aufgelöst. Die Habits bleiben'); },
-    bopen(b) { const i = b.dataset.id; openB.has(i) ? openB.delete(i) : openB.add(i); render(); }, bday(b) { const k = b.dataset.k; if (k === L.today()) return A.sub({ dataset: { v: 'heute' } }); late = null; lateDialog(k, 'h'); },
+    bopen(b) { const i = b.dataset.id; openB.has(i) ? openB.delete(i) : openB.add(i); render(); }, bday(b) { const k = b.dataset.k; if (k === L.today()) return go('habits'); late = null; lateDialog(k, 'h'); },
     stop() { const h = st.habits.find(x => x.id === editing), k = L.today(); h.to = st.days[k]?.h[h.id] ? L.addDays(k, 1) : k; if (pages.at(-1)?.id === h.id) pages.pop(); save(); shut(); render(); toast('Beendet. Deine Tage bleiben erhalten'); },
     skdraw() { const id = L.drawSkill(st, SKILLS, L.today()); st.sk.cur = { id, w: skill(id).w, x: 0, from: null, days: [] }; save(); render(); skDialog(); },
     sk() { skDialog(); }, skgo() { const c = st.sk.cur, b = L.skillBefore(st, c.id); c.from = L.today(); if (b) c.b = Math.min(b, 21); save(); render(); skDialog(); },
@@ -794,7 +796,7 @@
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { st = L.adopt(L.clean(JSON.parse(e.newValue)), L.today()); if ($('#dlg').hidden) render(); } catch { } });
 
   render();
-  photosReady.then(() => { if (Photos.keys.size && at.challenges === 'album' && $('#dlg').hidden) render(); });
+  photosReady.then(() => { if (Photos.keys.size && pages.at(-1)?.p === 'album' && $('#dlg').hidden) render(); });
   /* Eine neue Version lädt im Hintergrund. Hat noch niemand getippt, zeigt Daily sie sofort, sonst beim nächsten Öffnen. */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed()) {
     const sw = navigator.serviceWorker, had = !!sw.controller; let used = false; ['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => { used = true; }, { once: true, capture: true }));
