@@ -8,7 +8,7 @@
     ['Sport', 'nach der Arbeit', '5 Kniebeugen', 'tag', 3], ['Rausgehen', 'nach dem Mittagessen', 'Einmal vor die Tür', 'tag'],
     ['Handy aus dem Schlafzimmer', 'vor dem Zähneputzen', 'Handy umdrehen', 'abend'], ['Meditieren', 'zum Kaffee', 'Drei Atemzüge', 'morgen']
   ];
-  let st, tab = 'start', openG = new Map(), hold = 0, td = null, draft = '', wk = null, mon = null, canSave = true, picked = new Set([0, 2, 5]), editing = null, flow = null, memo = null, late = null, freq = null, rest = null, qf = null, qopen = null, qctx = null, tick = 0, many = null, openB = new Set(), pages = [], sorting = false, stamp = '';
+  let st, tab = 'start', openG = new Map(), hold = 0, td = null, draft = '', wk = null, mon = null, canSave = true, picked = new Set([0, 2, 5]), editing = null, flow = null, memo = null, late = null, freq = null, rest = null, qf = null, qopen = null, qctx = null, tick = 0, many = null, idea = null, undo = null, openB = new Set(), pages = [], sorting = false, stamp = '';
 
   /* ---------- Speicher ---------- */
   try {
@@ -54,13 +54,15 @@
   };
   const photosReady = Photos.load();
   const day = k => st.days[k] || (st.days[k] = { h: {}, note: '', closed: false });
-  const chal = id => C.DAILY.find(c => c.id === id) || C.WEEKLY.find(c => c.id === id) || { t: 'Challenge', tip: '', min: 10, area: 'koennen' };
+  /* Eigene Ideen sind Text von außen und werden hier schon für die Anzeige entschärft. */
+  const mine = id => { const o = st.own.find(x => x.id === id); return o && { ...o, t: esc(o.t), tip: 'Das war deine eigene Idee.' }; };
+  const chal = id => C.DAILY.find(c => c.id === id) || C.WEEKLY.find(c => c.id === id) || mine(id) || { t: 'Challenge', tip: '', min: 10, area: 'koennen' };
   const skill = id => SKILLS.find(s => s.id === id), weeks = n => n === 1 ? '1 Woche' : n + ' Wochen', aim = (s, w) => w < s.w ? s.stages[w - 1] : s.goal;
   const newId = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const date = (k, o) => L.parse(k).toLocaleDateString('de-DE', o), long = k => date(k, { weekday: 'long', day: 'numeric', month: 'long' }), short = k => date(k, { weekday: 'short', day: 'numeric', month: 'numeric' });
   const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
   const inWeek = (k, now) => k === now ? 'Heute' : k === L.addDays(now, 1) ? 'Morgen' : date(k, { weekday: 'long' });
-  let tt; function toast(t, ms = 2600) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), ms); }
+  let tt; function toast(t, ms = 2600, back) { const e = $('#toast'); e.textContent = t; undo = back || null; e.classList.toggle('act', !!back); if (back) { e.innerHTML = `<span>${esc(t)}</span><button data-a="undo">Rückgängig</button>`; ms = 6000; } e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), ms); }
   const skyNow = () => L.skyAt();
   const seed = k => L.hash(k) % 900 + 3, skyOf = k => ['dawn', 'day', 'dusk'][L.hash('sky' + k) % 3];
   const isDone = h => !!day(L.today()).h[h.id], ORDER = { muss: 0, kann: 1, '': 2 };
@@ -181,8 +183,21 @@
   }
 
   /* ---------- Challenges ---------- */
+  const pot = (seen = L.ownSeen(st)) => st.own.filter(o => !o.off && !L.ownDone(st, o, seen));
+  function ownPage() {
+    const seen = L.ownSeen(st), l = pot(seen), old = st.own.filter(o => !o.off && L.ownDone(st, o, seen)), r = o => nav('oedit', esc(o.t), '', `${o.big ? 'Erlebnis der Woche' : 'Challenge'}, ${C.AREAS[o.area]}`, `data-id="${o.id}"`);
+    return page('Eigene Ideen', 'Was wolltest du schon lange mal machen? Wirf es in den Topf, und irgendwann zieht der Zufall es für dich.', `<section><h3>Im Topf</h3><div>${l.map(r).join('')}${goldRow('onew', 'Neue Idee')}</div></section>${old.length ? `<section><h3>Schon erlebt</h3><div>${old.map(r).join('')}</div></section>` : ''}`).replace('class="pg"', 'class="pg menu"');
+  }
+  function ownDialog() {
+    const o = idea.id && st.own.find(x => x.id === idea.id), done = o && L.ownDone(st, o), chips = (a, l, v, n) => `<div class="chips" role="group" aria-label="${n}">${l.map(([x, t]) => `<button data-a="${a}" data-v="${x}" aria-pressed="${x === v}">${t}</button>`).join('')}</div>`;
+    dialog(`<label for="ot" style="margin-top:0">${o ? 'Deine Idee' : 'Neue Idee'}</label><input id="ot" maxlength="100" value="${esc(idea.t)}" placeholder="Nachts Sterne schauen" autocomplete="off" enterkeyhint="done">
+    <p class="lb">Wie groß ist sie?</p>${chips('obig', [['', 'Bis 30 Minuten'], ['1', 'Ein paar Stunden']], idea.big ? '1' : '', 'Größe')}<p class="mute" id="oh" style="margin-top:8px">${OWNH(idea.big)}</p>
+    <p class="lb">Was steht im Vordergrund?</p>${chips('oarea', Object.entries(C.AREAS), idea.area, 'Bereich')}
+    <button class="btn" style="margin-top:26px" data-a="osave">${o ? 'Speichern' : 'In den Topf'}</button>${done ? '<button class="btn o" data-a="oagain">Nochmal in den Topf</button>' : ''}${o ? '<button class="btn t" data-a="odel">Löschen</button>' : ''}<button class="btn t" data-a="shut">Abbrechen</button>`, o ? 'Idee ändern' : 'Neue Idee');
+  }
+  const OWNH = big => big ? 'Kommt als Erlebnis der Woche mit Termin.' : 'Kommt als Challenge des Tages.';
   function challenges() {
-    const k = L.today(), s = st.sk.cur && skill(st.sk.cur.id), p = paused('c'), alb = to('album', 'Album', `${L.lived(st, C, SKILLS).filter(l => l.day.slice(0, 7) === k.slice(0, 7)).length || 'Noch nichts'} erlebt`);
+    const k = L.today(), s = st.sk.cur && skill(st.sk.cur.id), p = paused('c'), alb = to('album', 'Album', `${L.lived(st, C, SKILLS).filter(l => l.day.slice(0, 7) === k.slice(0, 7)).length || 'Noch nichts'} erlebt`) + to('own', 'Eigene Ideen', st.own.some(o => !o.off) ? `${pot().length} im Topf` : 'Hinzufügen');
     if (p) return `<div class="top"><h2>${AREA.challenges}</h2><div class="nxt"><h1>Du machst Pause.</h1><p class="tip">${until(p)}Nichts läuft dir weg.</p></div></div><div class="low">${lateRow('c')}${s && st.sk.cur.from ? row('sk', s.t, st.sk.cur.days.includes(k) ? 'Geübt' : 'Wartet') : ''}${alb}<button class="btn" data-a="pend" data-v="c">Ich bin wieder da</button><button class="btn t" data-a="pause" data-v="c">Pause ändern</button></div>`;
     const d = day(k), c = d.c, x = chal(c.id), b = st.big.cur, bx = b && chal(b.id);
     const missed = L.bigMissed(st, k), bigNow = b && b.on === k, bigDone = st.big.log.find(l => l.ok && L.monday(l.to) === L.monday(k));
@@ -191,7 +206,7 @@
       head = `<h1>${bx.t}</h1><p class="tip">${['Heute', b.time && b.time + ' Uhr', b.who && 'mit ' + esc(b.who)].filter(Boolean).join(', ')}</p>`;
       act = `<button class="btn" data-a="bigdone">Ich habe es erlebt</button><button class="btn t" data-a="big">Termin ändern</button>`;
     } else if (c.done) {
-      head = `<h1>${c.text ? '„' + esc(c.text) + '“' : 'Geschafft.'}</h1><p class="tip">${x.t}. Steht jetzt im Album.</p>`;
+      head = `<h1>${c.text ? '„' + esc(c.text) + '“' : 'Geschafft.'}</h1><p class="tip">${x.t}<br>Steht jetzt im Album.</p>`;
       act = `<button class="btn o" data-a="cmemo">${c.text || c.good ? 'Erlebnis ansehen' : 'Kurz festhalten'}</button>`;
     } else {
       head = `<h1>${x.t}</h1><p class="tip">${c.ok ? 'Leg das Handy weg und mach es.' : x.tip}</p>`;
@@ -267,6 +282,7 @@
   const hrow = h => { const r = rhythm(h); return nav('habit', esc(h.name), h.calm ? 'Läuft allein' : r === 'Täglich' ? '' : r.replace('-mal pro Woche', '× pro Woche'), '', `data-id="${h.id}"`); };
   const PAGES = {
     woche: { name: () => thisWeek() === L.monday(L.today()) ? 'Diese Woche' : 'Woche', html: () => woche() }, alle: { name: () => 'Alle Habits', html: () => habitsAll() }, ablegen: { name: () => 'Ablegen', html: () => habitsQuit() }, album: { name: () => 'Album', html: () => album() },
+    own: { name: () => 'Eigene Ideen', html: () => ownPage() },
     liste: { name: id => id, ok: id => st.lists.includes(id), html: id => listPage(id) }, ohne: { name: () => 'Ohne Termin', html: () => listPage('') },
     habit: { name: id => alive(id)?.name, ok: alive, html(id) {
       const h = alive(id), now = L.today(), m = thisWeek(), ds = wdays(m), upto = upTo(m), f = Math.round(L.strength(st, h, upto) * 100), was = h.from < m ? Math.round(L.strength(st, h, L.addDays(m, -1)) * 100) : null, d = was == null ? 0 : f - was, p = L.planOn(h, upto), goal = L.weekGoal(st, h, upto), cur = m === L.monday(now);
@@ -287,12 +303,12 @@
       const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone, sw = (v, t) => `<button class="row nx" data-a="area" data-v="${v}" aria-pressed="${has(v)}"><span>${AREA[v]}<small>${t}</small></span><span class="sw"><i></i></span></button>`;
       const ps = [['c', 'challenges'], ['h', 'habits']].filter(x => has(x[1]));
       return page('Einstellungen', '', `<section><h3>Bereiche</h3>${sw('challenges', 'Tag, Woche, Skill, Album')}${sw('todos', 'Heute, Demnächst, Listen')}${sw('habits', 'Heute, Woche, Ablegen')}</section>${ps.length ? `<section><h3>Pause</h3>${ps.map(([a, v]) => pauseRow(a, AREA[v])).join('')}</section>` : ''}
-        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.12</p>`).replace('class="pg"', 'class="pg menu"');
+        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.13</p>`).replace('class="pg"', 'class="pg menu"');
     } },
     bundle: { name: id => bundle(id)?.name, ok: id => bundle(id) && inB(id).length, html(id) { const b = bundle(id); return page(esc(b.name), ['Bündel', GS[b.group], esc(b.anchor)].filter(Boolean).join(', '), `<div style="margin-top:22px">${inB(id).map(hrow).join('')}</div><button class="btn o" style="margin-top:24px" data-a="bedit" data-id="${id}">Bündel ändern</button>`); } },
     wish: { name: () => 'Warteliste', ok: () => st.wish.length, html: () => page('Warteliste', 'Drei Habits bauen gleichzeitig auf. Läuft einer, schlägt Daily den nächsten vor.', `<div style="margin-top:22px">${st.wish.map(w => nav('wopen', esc(w.name), GS[w.group], w.b ? esc(bundle(w.b)?.name) : '', `data-id="${w.id}"`)).join('')}</div><button class="btn o" style="margin-top:24px" data-a="wall">Alle jetzt starten</button>`) },
     backup: { name: () => 'Sicherung', html: () => page('Sicherung', `Letzte Sicherung: ${st.backup ? date(st.backup, { day: 'numeric', month: 'long', year: 'numeric' }) : 'noch keine'}`, '<p style="margin-top:16px">Deine Einträge und Fotos liegen nur auf diesem Gerät. Speichere ab und zu eine Datei, zum Beispiel in „Dateien“.</p><p class="mute" style="margin-top:10px">Videos sind dafür zu groß, in der Datei steckt nur ihr Vorschaubild. Sichere sie einzeln über „Teilen oder sichern“.</p><button class="btn o" style="margin-top:22px" data-a="export">Sicherung speichern</button><button class="btn t" data-a="import">Sicherung einspielen</button>') },
-    how: { name: () => 'So funktioniert Daily', html: () => page('So funktioniert Daily', '', `<div class="txt"><p><b>Habits</b> sind Dinge, die du werden oder lassen willst. Die Festigkeit zeigt, wie sehr sie schon sitzen.</p><p><b>To-dos</b> hakst du ab, und sie sind weg. Erledigtes verschwindet am nächsten Tag und steht noch 30 Tage unter „Erledigt“. Was liegen bleibt, wandert auf den nächsten Tag. Nach drei Tagen fragt Daily, ob es noch wichtig ist. Mitteilungen kann Daily nicht schicken.</p><p><b>Challenges</b> zieht der Zufall: jeden Tag eine kleine, einmal pro Woche ein größeres Erlebnis und dazu ein Skill in 1 bis 3 Wochen. Was du geschafft hast, landet von selbst im Album. Tauschen geht nur, wenn etwas wirklich nicht möglich ist. Deine Rückmeldung bestimmt, wie viel dir der Zufall zutraut.</p><p><b>Dein Weg</b> hält bei jedem Skill den Fortschritt fest: zum Anfang und dann jede Woche ein Foto oder kurzes Video. Hast du den Skill geschafft, steht der ganze Weg im Album.</p><p>Das Bild zeigt, was du erlebst. In den drei Hütten brennt Licht, wenn du die Challenge geschafft, deinen Skill geübt oder das Erlebnis der Woche erlebt hast, und mit jedem Licht wird es klarer. Tageslicht und Jahreszeit laufen draußen mit.</p><p><b>Der Rückblick</b> steht jeden Sonntag oben im Start. Ein Habit hält, solange du ihn jede Woche zu mindestens 70 Prozent schaffst. Pausen zählen nicht mit.</p><p class="mute">Ein Tag endet bei Daily erst um 4 Uhr morgens.</p></div>`) },
+    how: { name: () => 'So funktioniert Daily', html: () => page('So funktioniert Daily', '', `<div class="txt"><p><b>Habits</b> sind Dinge, die du werden oder lassen willst. Die Festigkeit zeigt, wie sehr sie schon sitzen.</p><p><b>To-dos</b> hakst du ab, und sie sind weg. Erledigtes verschwindet am nächsten Tag und steht noch 30 Tage unter „Erledigt“. Was liegen bleibt, wandert auf den nächsten Tag. Nach drei Tagen fragt Daily, ob es noch wichtig ist. Mitteilungen kann Daily nicht schicken.</p><p><b>Challenges</b> zieht der Zufall: jeden Tag eine kleine, einmal pro Woche ein größeres Erlebnis und dazu ein Skill in 1 bis 3 Wochen. Was du geschafft hast, landet von selbst im Album. Unter „Eigene Ideen“ wirfst du selbst etwas in den Topf. Der Zufall zieht es ab und zu, bis du es erlebt hast. Tauschen geht nur, wenn etwas wirklich nicht möglich ist. Deine Rückmeldung bestimmt, wie viel dir der Zufall zutraut.</p><p><b>Dein Weg</b> hält bei jedem Skill den Fortschritt fest: zum Anfang und dann jede Woche ein Foto oder kurzes Video. Hast du den Skill geschafft, steht der ganze Weg im Album.</p><p>Das Bild zeigt, was du erlebst. In den drei Hütten brennt Licht, wenn du die Challenge geschafft, deinen Skill geübt oder das Erlebnis der Woche erlebt hast, und mit jedem Licht wird es klarer. Tageslicht und Jahreszeit laufen draußen mit.</p><p><b>Der Rückblick</b> steht jeden Sonntag oben im Start. Ein Habit hält, solange du ihn jede Woche zu mindestens 70 Prozent schaffst. Pausen zählen nicht mit.</p><p class="mute">Ein Tag endet bei Daily erst um 4 Uhr morgens.</p></div>`) },
     home: { name: () => 'Home-Bildschirm', html: () => page('Auf den Home-Bildschirm', '', '<p style="margin-top:16px">Öffne Daily in Safari, tippe auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“. Die App dort hat ihren eigenen Speicher.</p>') }
   };
   /* Zeigt die oberste Unterseite. Gibt es ihren Inhalt nicht mehr, geht es eine Ebene zurück. */
@@ -405,8 +421,8 @@
 
   /* ---------- Dialoge ---------- */
   let back;
-  let shownDlg = ''; function dialog(html, label, full) { back = back || document.activeElement; const e = $('#dlg'), y = e.hidden || shownDlg !== label ? 0 : e.scrollTop; shownDlg = label; freeClip(); if (label !== 'Aufnahme') view = null; clearInterval(tick); $('#toast').classList.remove('on'); e.className = full ? 'full' : ''; document.body.classList.toggle('full', !!full); background(); e.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(label)}" tabindex="-1">${html}</div>`; e.hidden = false; e.scrollTop = y; Photos.watch(e); $('#app').inert = true; document.body.style.overflow = 'hidden'; e.firstChild.focus({ preventScroll: true }); }
-  function shut() { freeClip(); view = null; $('#dlg').hidden = true; $('#dlg').innerHTML = ''; $('#app').inert = false; document.body.classList.remove('full'); background(); document.body.style.overflow = ''; editing = flow = memo = late = qopen = qctx = qf = many = td = null; clearInterval(tick); const d = back?.dataset; const t = back?.isConnected ? back : d?.a && $(`#app [data-a="${d.a}"]${d.id ? `[data-id="${CSS.escape(d.id)}"]` : ''}`); t?.focus({ preventScroll: true }); back = null; }
+  let shownDlg = ''; function dialog(html, label, full) { back = back || document.activeElement; const e = $('#dlg'), y = e.hidden || shownDlg !== label ? 0 : e.scrollTop; shownDlg = label; freeClip(); if (label !== 'Aufnahme') view = null; clearInterval(tick); $('#toast').classList.remove('on'); e.className = full ? 'full' : ''; document.body.classList.toggle('full', !!full); background(); e.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(label).replace(/&amp;(amp|lt|gt|quot|#39);/g, '&$1;')}" tabindex="-1">${html}</div>`; e.hidden = false; e.scrollTop = y; Photos.watch(e); $('#app').inert = true; document.body.style.overflow = 'hidden'; e.firstChild.focus({ preventScroll: true }); }
+  function shut() { freeClip(); view = null; $('#dlg').hidden = true; $('#dlg').innerHTML = ''; $('#app').inert = false; document.body.classList.remove('full'); background(); document.body.style.overflow = ''; editing = flow = memo = late = qopen = qctx = qf = many = td = idea = null; clearInterval(tick); const d = back?.dataset; const t = back?.isConnected ? back : d?.a && $(`#app [data-a="${d.a}"]${d.id ? `[data-id="${CSS.escape(d.id)}"]` : ''}`); t?.focus({ preventScroll: true }); back = null; }
   const ask = (t, p, b, a, bad) => dialog(`<h2>${t}</h2><p style="margin-top:10px">${p}</p><button class="btn ${bad ? 'bad' : ''}" data-a="${a}">${b}</button><button class="btn t" data-a="shut">Abbrechen</button>`, t);
   const why = (t, a, list) => dialog(`<h2>Warum geht es nicht?</h2><p style="margin-top:10px">${t}</p>${list.map(x => `<button class="btn o" data-a="${a}">${x}</button>`).join('')}<button class="btn t" data-a="shut">Ich versuche es doch</button>`, 'Warum geht es nicht?');
 
@@ -430,7 +446,7 @@
   /* Erlebnis der Woche */
   function bigDialog() {
     const b = st.big.cur, x = chal(b.id), k = L.today();
-    dialog(`<p class="mute">Erlebnis der Woche, ${C.AREAS[x.area]}, etwa ${x.h} Stunden</p><h2 style="margin-top:6px">${x.t}</h2><p style="margin-top:12px">${x.tip}</p>
+    dialog(`<p class="mute">Erlebnis der Woche, ${C.AREAS[x.area]}${x.h ? `, etwa ${x.h} Stunden` : ''}</p><h2 style="margin-top:6px">${x.t}</h2><p style="margin-top:12px">${x.tip}</p>
     <p class="lb">Wann?</p><div class="chips" role="group" aria-label="Tag">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => L.addDays(k, i)).filter(d => !L.pauseOn(st, d, 'c')).map(d => `<button data-a="bon" data-k="${d}" aria-pressed="${b.on === d}">${d === k ? 'Heute' : short(d)}</button>`).join('')}</div>
     <div class="seg" style="grid-template-columns:1fr 1.5fr"><div><label for="bt">Uhrzeit</label><input id="bt" type="time" value="${esc(b.time)}"></div><div><label for="bw">Mit wem?</label><input id="bw" maxlength="60" value="${esc(b.who)}" placeholder="Gern auch allein" autocomplete="off"></div></div>
     <button class="btn" style="margin-top:22px" data-a="bset">Termin steht</button><button class="btn t" data-a="bno">Das geht bei mir nicht</button>`, x.t);
@@ -612,7 +628,17 @@
     tab(b) { go(b.dataset.v); }, shut,
     grp(b) { const g = b.dataset.v; openG.set(g, !isOpen(g)); render(); },
     /* Abhaken auf dem Start. Danach rückt das Nächste nach, ein doppelter Tipp soll es nicht gleich mit abhaken. */
-    quick(b) { const v = b.dataset.v, id = b.dataset.id, t = v === 'hab' ? alive(id)?.name : v === 'ttick' ? todo(id)?.t : ''; if (performance.now() < hold) return; hold = performance.now() + 600; if (t) toast(`Geschafft: ${t.length > 40 ? t.slice(0, 38).trim() + ' …' : t}`); A[v](b); },
+    quick(b) { const v = b.dataset.v, id = b.dataset.id, t = v === 'hab' ? alive(id)?.name : v === 'ttick' ? todo(id)?.t : ''; if (performance.now() < hold) return; hold = performance.now() + 600; const k = L.today(), was = day(k).h[id]; A[v](b);
+      if (t) toast(`✓ ${t}`, 0, () => { if (v === 'hab') { if (was) day(k).h[id] = was; else delete day(k).h[id]; } else if (todo(id)?.done) L.todoTick(st, id, k, newId()); }); },
+    undo() { const f = undo; if (!f) return; f(); save(); if ($('#dlg').hidden) render(); toast('Rückgängig gemacht'); },
+    onew() { idea = { t: '', big: false, area: '' }; ownDialog(); $('#ot').focus(); }, oedit(b) { const { id, t, big, area } = st.own.find(o => o.id === b.dataset.id); idea = { id, t, big, area }; ownDialog(); },
+    obig(b) { idea.big = !!b.dataset.v; press(b); $('#oh').textContent = OWNH(idea.big); }, oarea(b) { idea.area = b.dataset.v; press(b); },
+    osave() {
+      const t = $('#ot').value.trim(), { id, big, area } = idea; if (!t) { $('#ot').focus(); return toast('Schreib kurz auf, was du machen willst'); } if (!area) return toast('Wähl noch aus, was im Vordergrund steht');
+      if (id) Object.assign(st.own.find(o => o.id === id), { t, big, area }); else st.own.push({ id: newId(), t, big, area, from: L.today() }); save(); shut(); render(); toast(id ? 'Gespeichert' : 'Liegt im Topf');
+    },
+    oagain() { st.own.find(o => o.id === idea.id).from = L.addDays(L.today(), 1); save(); shut(); render(); toast('Liegt wieder im Topf'); },
+    odel() { L.dropOwn(st, idea.id); save(); shut(); render(); toast('Gelöscht'); },
     /* Ein ausgeschalteter Bereich macht Pause, damit nichts als Aussetzer zählt. Ein Termin bleibt dabei stehen. */
     area(b) { const v = b.dataset.v, a = { habits: 'h', challenges: 'c' }[v], k = L.today(), on = has(v); if (on && st.off.length === L.AREAS.length - 1) return toast('Ein Bereich muss bleiben');
       st.off = on ? [...st.off, v] : st.off.filter(x => x !== v); if (a) { const big = st.big.cur && { ...st.big.cur }; on ? L.startPause(st, k, 0, 0, a) : L.endPause(st, k, a); st.big.cur = big; } save(); render(); },
@@ -790,7 +816,7 @@
   document.addEventListener('change', e => { if (e.target.id !== 'fb') return; const v = e.target.value; $('#fbw').hidden = v !== '+'; $('#fgw').hidden = !!v && v !== '+'; });
   document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'tf') { draft = $('#tq').value; A.tadd(); } });
   document.addEventListener('input', e => { if (e.target.id === 'tq') draft = e.target.value; });
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'tt' && !e.isComposing) { e.preventDefault(); return A.tsave(); } if ($('#dlg').hidden) return; if (e.key === 'Escape') closeSafely(); if (e.key === 'Tab') { const f = [...$('#dlg').querySelectorAll('button:not(:disabled),input,select,textarea')], a = document.activeElement; if (e.shiftKey && (a === f[0] || a === $('#dlg').firstChild)) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'tt' && !e.isComposing) { e.preventDefault(); return A.tsave(); } if (e.key === 'Enter' && e.target.id === 'ot' && !e.isComposing) { e.preventDefault(); return e.target.blur(); } if ($('#dlg').hidden) return; if (e.key === 'Escape') closeSafely(); if (e.key === 'Tab') { const f = [...$('#dlg').querySelectorAll('button:not(:disabled),input,select,textarea')], a = document.activeElement; if (e.shiftKey && (a === f[0] || a === $('#dlg').firstChild)) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return keepAll(); if ($('#dlg').hidden && stamp !== L.today() + skyNow() && !/TEXTAREA|INPUT/.test(document.activeElement?.tagName)) render(); });
   /* Ist Daily doppelt offen, zählt der neueste Stand. */
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { st = L.adopt(L.clean(JSON.parse(e.newValue)), L.today()); if ($('#dlg').hidden) render(); } catch { } });

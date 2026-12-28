@@ -299,3 +299,21 @@ test('Aufnahme der Woche folgt dem Plan', () => {
   assert.deepEqual(at({ ...cur, b: 8 }, 0), { first: 2, now: 2, late: false }); // macht in Woche 2 weiter
   const more = { ...cur, w: 1 }; L.skillMore(more, sk, L.addDays(from, 9)); assert.deepEqual([at(more, 9).now, at(more, 9).late], [1, true]);
 });
+test('Eigene Ideen: kommen dran, bis sie erlebt sind', () => {
+  const s = L.empty(), k = '2026-12-28', o = { id: 'mein', t: 'Sterne schauen', area: 'draussen', big: false, from: k }; s.own = [o, { ...o, id: 'gross', big: true }];
+  const share = (f, id) => { const r = rng(5); let n = 0; for (let i = 0; i < 900; i++) if (f(s, C, SK, k, null, r) === id) n++; return n / 900; };
+  assert.ok(Math.abs(share(L.pick, 'mein') - 1 / 3) < .06); assert.ok(Math.abs(share(L.pickBig, 'gross') - .5) < .06);
+  assert.notEqual(L.pick(s, C, SK, k, 'mein', () => 0), 'mein');
+  s.days['2026-12-25'] = { h: {}, c: { id: 'mein', done: false } }; assert.equal(share(L.pick, 'mein'), 0); // gerade erst gezogen
+  s.days = { '2026-12-28': { h: {}, c: { id: 'mein', done: true } } }; assert.ok(L.ownDone(s, o)); assert.equal(L.lived(s, C, SK)[0].area, 'draussen');
+  assert.equal(L.pick(s, C, SK, '2027-02-01', null, () => 0) === 'mein', false);
+  o.from = '2026-12-29'; assert.ok(!L.ownDone(s, o)); assert.equal(L.pick(s, C, SK, '2027-02-01', null, () => 0), 'mein');
+  L.dropOwn(s, 'mein'); L.dropOwn(s, 'gross'); assert.deepEqual(s.own.map(x => [x.id, x.off]), [['mein', true]]);
+  assert.notEqual(L.pick(s, C, SK, '2027-02-01', null, () => 0), 'mein');
+  assert.deepEqual(L.clean(JSON.parse(JSON.stringify({ ...s, own: [...s.own, { id: 'x', t: ' ', area: 'koerper' }, { id: 'y', t: 'a', area: 'weg' }] }))).own, s.own);
+  assert.deepEqual(L.clean({ v: 1, habits: [], days: {} }).own, []);
+});
+test('To-do abhaken und zurücknehmen lässt nichts übrig', () => {
+  const s = L.empty(), t = { id: 'a', t: 'x', d: '2026-12-28', h: '', r: 'w', l: '', done: null }; s.todo = [t]; const was = JSON.stringify(s.todo);
+  L.todoTick(s, 'a', '2026-12-28', 'b'); assert.equal(s.todo.length, 2); L.todoTick(s, 'a', '2026-12-28', 'c'); assert.equal(JSON.stringify(s.todo), was);
+});
