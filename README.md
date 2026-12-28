@@ -1,6 +1,6 @@
 # Daily
 
-Drei getrennte Bereiche für den Alltag: Challenges, To-dos und Habits, dazu ein Bergpanorama, das zeigt, was du erlebst. Web-App ohne Konto, ohne Server und ohne Build-Schritt.
+Drei getrennte Bereiche für den Alltag: Challenges, To-dos und Habits, je eine Seite ohne Reiter, dazu ein Bergpanorama, das zeigt, was du erlebst. Web-App ohne Konto, ohne Server und ohne Build-Schritt.
 
 - `index.html`, `style.css`, `app.js`: Oberfläche
 - `logic.js`: Regeln (Tageswechsel um 4 Uhr, Auswahl, Skill-Pläne, Sicherung)
