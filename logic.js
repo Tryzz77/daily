@@ -22,7 +22,7 @@
   const isSunday = k => parse(k).getDay() === 0;
   const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-  const empty = () => ({ v: 1, ready: false, habits: [], days: {}, screen: {}, sk: { cur: null, log: [], skip: {} }, big: { cur: null, log: [] }, pause: [], quit: [], bundles: [], wish: [], snooze: null, backup: null, todo: [], lists: ['Einkauf', 'Wohnung'], off: [], split: null });
+  const empty = () => ({ v: 1, ready: false, habits: [], days: {}, screen: {}, sk: { cur: null, log: [], skip: {} }, big: { cur: null, log: [] }, pause: [], quit: [], bundles: [], wish: [], snooze: null, backup: null, todo: [], lists: ['Einkauf', 'Wohnung'], off: [], own: [], split: null });
   const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 
   /* Pausen: Zeiträume, in denen nichts als Aussetzer zählt. to = letzter Pausentag, null = offen.
@@ -167,7 +167,7 @@
 
   /* Alles, was jemand erlebt hat: Challenges, Erlebnisse der Woche, geschaffte Skills. */
   function lived(state, content, skills) {
-    const out = [], area = Object.fromEntries([...content.DAILY, ...content.WEEKLY].map(c => [c.id, c.area]));
+    const out = [], area = Object.fromEntries([...content.DAILY, ...content.WEEKLY, ...(state.own || [])].map(c => [c.id, c.area]));
     for (const [k, d] of Object.entries(state.days)) if (d.c && d.c.done) out.push({ kind: 'c', day: k, area: area[d.c.id], ...d.c });
     for (const l of state.big.log) if (l.ok) out.push({ kind: 'b', day: l.to, area: area[l.id], ...l });
     for (const l of state.sk.log) if (l.ok) { const s = (skills || []).find(x => x.id === l.id); out.push({ kind: 's', day: l.to, area: s && s.cat === 'Körper' ? 'koerper' : 'koennen', ...l }); }
@@ -205,8 +205,22 @@
     const oldest = pool.map(c => last[c.id]).sort()[0];
     return pool.filter(c => last[c.id] === oldest);
   }
+  /* Eigene Ideen: o.from = seit wann sie im Topf liegt. Erlebt ist sie, sobald sie danach geschafft wurde. */
+  const ownDone = (state, o) => Object.entries(state.days).some(([k, d]) => k >= o.from && d.c && d.c.done && d.c.id === o.id) || state.big.log.some(l => l.ok && l.id === o.id && l.to >= o.from);
+  /* Liegt etwas Eigenes im Topf, zieht der Zufall es bei jeder dritten Tages-Challenge und bei jedem zweiten Erlebnis der Woche. Was gerade erst gezogen war, wartet etwas. */
+  function pickOwn(state, day, big, notId, rnd) {
+    const last = o => big ? state.big.log.some(l => l.id === o.id && l.to > addDays(day, -28)) : Object.keys(state.days).some(k => k < day && k > addDays(day, -7) && state.days[k].c && state.days[k].c.id === o.id);
+    const pool = (state.own || []).filter(o => !o.off && o.big === big && o.from <= day && o.id !== notId && !ownDone(state, o) && !last(o));
+    return pool.length && rnd() < (big ? 1 / 2 : 1 / 3) ? pool[Math.floor(rnd() * pool.length)].id : null;
+  }
+  /* Schon gezogene Ideen bleiben im Hintergrund erhalten, damit das Album ihren Namen kennt. */
+  function dropOwn(state, id) {
+    const used = Object.values(state.days).some(d => d.c && d.c.id === id) || (state.big.cur && state.big.cur.id === id) || state.big.log.some(l => l.id === id);
+    if (used) state.own.find(o => o.id === id).off = true; else state.own = state.own.filter(o => o.id !== id);
+  }
   function pick(state, content, skills, day, notId, rnd = Math.random) {
-    const old = notId && content.DAILY.find(c => c.id === notId), area = drawArea(state, content, skills, day, old && old.area, rnd), last = {};
+    const mine = pickOwn(state, day, false, notId, rnd); if (mine) return mine;
+    const old = notId && [...content.DAILY, ...(state.own || [])].find(c => c.id === notId), area = drawArea(state, content, skills, day, old && old.area, rnd), last = {};
     for (const [k, d] of Object.entries(state.days)) if (k < day && d.c && (!last[d.c.id] || last[d.c.id] < k)) last[d.c.id] = k;
     let pool = fresh(content.DAILY.filter(c => c.area === area), last, addDays(day, -30));
     const want = level(state, content, area, day), gap = Math.min(...pool.map(c => Math.abs(c.lvl - want)));
@@ -214,7 +228,8 @@
     return pool[Math.floor(rnd() * pool.length)].id;
   }
   function pickBig(state, content, skills, day, notId, rnd = Math.random) {
-    const old = notId && content.WEEKLY.find(c => c.id === notId), area = drawArea(state, content, skills, day, old && old.area, rnd), last = {};
+    const mine = pickOwn(state, day, true, notId, rnd); if (mine) return mine;
+    const old = notId && [...content.WEEKLY, ...(state.own || [])].find(c => c.id === notId), area = drawArea(state, content, skills, day, old && old.area, rnd), last = {};
     for (const l of state.big.log) if (!last[l.id] || last[l.id] < l.to) last[l.id] = l.to;
     const month = +day.slice(5, 7), pool = fresh(content.WEEKLY.filter(c => c.area === area && (!c.months || c.months.includes(month))), last, addDays(day, -120));
     return pool[Math.floor(rnd() * pool.length)].id;
@@ -413,8 +428,9 @@
       return { id: t.id, t: s(t.t, 200), d, h: d && T.test(t.h) ? t.h : '', r: d && REPEATS.includes(t.r) ? t.r : '', l, done: D.test(t.done) ? t.done : null, ...(int(t.md, 31) ? { md: t.md } : {}), ...(D.test(t.base) ? { base: t.base } : {}), ...(t.nx && ID.test(t.nx) ? { nx: t.nx } : {}) };
     });
     if (Array.isArray(raw.off)) st.off = AREAS.filter(a => raw.off.includes(a)).slice(0, AREAS.length - 1);
+    if (Array.isArray(raw.own)) st.own = raw.own.filter(o => o && ID.test(o.id) && s(o.t, 100).trim() && ['menschen', 'draussen', 'koerper', 'koennen'].includes(o.area)).map(o => ({ id: o.id, t: s(o.t, 100), area: o.area, big: !!o.big, from: D.test(o.from) ? o.from : '2000-01-01', ...(o.off ? { off: true } : {}) }));
     st.split = D.test(raw.split) ? raw.split : null;
     return st;
   }
-  return { AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
+  return { ownDone, dropOwn, AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
 });
