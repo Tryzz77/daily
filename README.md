@@ -11,6 +11,8 @@ Drei getrennte Bereiche für den Alltag: Challenges, To-dos und Habits, je eine 
 
 Alle Einträge liegen nur im Speicher des jeweiligen Browsers (`localStorage`, Fotos und Videos in IndexedDB). Beim Ändern des Formats muss `clean` in `logic.js` alte Stände weiter lesen können.
 
+- `2027/`: Zwölf Briefe, eine eigenständige App mit eigenem Speicher und eigenem `sw.js`, erreichbar über den Knopf „2027“ auf dem Startbildschirm. Die Dateien dort werden fertig gebaut eingespielt. Quellen und Lizenzen der Fotos: `2027/BILDNACHWEISE.md`
+
 Tests: `node --test tests/*.test.js`
 
 Schriften: Hanken Grotesk unter der SIL Open Font License (siehe `fonts/`).

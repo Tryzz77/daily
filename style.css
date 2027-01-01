@@ -165,3 +165,6 @@ img[data-ph]:not([src]){visibility:hidden}
 .addr{color:var(--gold);font-weight:500;min-height:58px}.addr span+span{font-size:25px;font-weight:300;line-height:1}
 /* Hinweis mit Rückgängig */
 #toast.act{display:flex;align-items:center;gap:14px;padding:0 6px 0 20px}#toast.act.on{pointer-events:auto}#toast.act span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#toast.act:not(.on) button{visibility:hidden}#toast.act button{flex:none;min-height:46px;padding:0 14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* Wechsel zu 2027. Der Rand ist kleiner als die Tippfläche. */
+.year{margin:-9px 0 -9px auto;min-height:44px;display:grid;place-items:center;color:inherit;text-decoration:none;font-size:15px;font-weight:600}
+.year{position:relative;padding:0 15px}.year:after{content:"";position:absolute;inset:6px 0;border:1px solid #ffffff73;border-radius:99px}.year:active{opacity:.6}.year+.gear{margin-left:-2px}

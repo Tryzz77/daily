@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zwölf Briefe 2027</title>
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SpnD4X93ND+9ykdCthh3QViOdJJmtoqZTvxhGEyLK4k='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="schrift.css">
+<style>
+:root{color-scheme:light;--k:#0b0b0b;--g1:#f2f2f2;--g2:#dcdcdc;--g3:#8a8a8a;--mu:#5c5c5c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{overscroll-behavior:none}body{margin:0;background:var(--g2);color:var(--k);font:16px/1.4 Archivo,sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit}button,input,textarea{font:inherit;color:inherit;border-radius:0}button{cursor:pointer}button,a,label{touch-action:manipulation}button,nav a,.li,.cell,.card,.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.btn:active,.hab:active,.li:active,.card:active,.cell:active,.back:active,.tabs button:active,.chips button:active,.num button:active{opacity:.6}
+p{margin:0;overflow-wrap:anywhere}
+main{max-width:430px;margin:0 auto}
+.v{min-height:100dvh;background:#fff;display:flex;flex-direction:column;position:relative}
+.dark{background:var(--k);color:#fff}
+.p{padding-inline:24px}
+h1,.big{margin:0;font-stretch:125%;font-weight:800;letter-spacing:-.025em;line-height:1.02;overflow-wrap:break-word}
+h1{font-size:36px}
+.big{white-space:nowrap}.mu{color:var(--mu)}.s{font-size:14px}.xs{font-size:13px}
+.top{padding-top:40px}
+.end{margin-top:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 20px;border:0;background:var(--k);color:#fff;font-weight:600;font-size:17px;text-decoration:none;text-align:left}
+.btn.inv{background:#fff;color:var(--k)}.btn.line{background:#fff;color:var(--k);border:1px solid var(--k)}
+.btn[disabled]{background:var(--g2);color:var(--mu);cursor:default}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ph{display:block;object-fit:cover;background:#c4c4c4}.own{filter:grayscale(1) contrast(1.08)}
+.hero .ph,.fig .ph,.dark .ph{background:#1c1c1c}
+.no{display:flex;align-items:center;justify-content:center;text-align:center;background:#c4c4c4;color:var(--k);font-size:13px;font-weight:600}
+nav{position:sticky;bottom:0;z-index:2;display:flex;margin-top:auto;padding:0 24px 14px;background:#fff;border-top:1px solid var(--g2)}
+nav a{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;color:var(--mu)}
+nav a:first-child{justify-content:flex-start}nav a:last-child{justify-content:flex-end}
+nav span{border-bottom:2px solid transparent;padding:4px 0}
+nav a[aria-current]{color:var(--k);font-weight:700}nav a[aria-current] span{border-color:var(--k)}
+.hero{position:relative;height:330px;flex:none;color:#fff;background:var(--k);overflow:hidden}
+.hero .ph,.hero .no{position:absolute;inset:60px 0 0;width:100%;height:270px}
+.mo{height:300px}.mo .ph,.mo .no{height:240px}.hero .t a{display:flex;align-items:center;min-height:44px;margin-block:-12px}
+.hero .no{background:#2a2a2a;color:#d6d6d6;padding-bottom:90px}
+.hero::after{content:"";position:absolute;inset:60px 0 0;background:linear-gradient(to bottom,rgba(11,11,11,0) 30%,rgba(11,11,11,.92) 100%);pointer-events:none}
+.hero .t{position:absolute;inset:20px 24px auto;z-index:1;font-size:15px;font-weight:600}
+.hero .b{position:absolute;inset:auto 24px 20px;z-index:1}
+.bar{margin-top:14px;height:4px;background:rgba(255,255,255,.35)}.bar{overflow:hidden}.bar i{display:block;height:4px;background:#fff;transform-origin:0 0;transition:transform .25s ease-out}
+.wk{display:flex;padding:14px 24px 8px}
+.wk button{flex:1;padding:8px 0;border:0;background:none;text-align:center}
+.wk button[aria-pressed=true]{background:var(--k);color:#fff}.wk button[aria-pressed=true] .mu{color:#fff}
+.wk button[disabled]{opacity:.45;cursor:default}
+.wk b{display:block;font-size:17px}.wk i{display:block;height:5px;width:5px;margin:4px auto 0;background:currentColor}.wk i.o{background:none}
+.hab{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:8px 0;border:0;border-bottom:1px solid var(--g2);background:none;text-align:left}
+.box{flex:none;width:30px;height:30px;border:2px solid var(--k);display:flex;align-items:center;justify-content:center;background:#fff}
+[aria-pressed=true] .box{background:var(--k)}
+.hab b{display:block;font-size:18px;overflow-wrap:anywhere}
+.card{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 24px 24px;padding:13px 16px;min-height:56px;background:var(--g1);text-decoration:none}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cal button{height:42px;padding:0;border:0;background:var(--g1);color:var(--mu);font-size:15px}
+.cal button.h{background:#b9b9b9;color:var(--k);font-weight:700}.cal button.f{background:var(--k);color:#fff;font-weight:700}
+.cal button.n{box-shadow:inset 0 0 0 2px var(--k)}.cal button.n.f{box-shadow:inset 0 0 0 2px var(--k),inset 0 0 0 4px #fff}
+.cal button[disabled]{cursor:default}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;height:12px;margin-top:7px}.seg i{background:var(--g2)}.seg i.x{background:var(--k)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--k);margin-top:20px}
+.tabs button{min-height:46px;padding:0;border:0;background:#fff;font-weight:600;font-size:15px}.tabs button+button{border-left:1px solid var(--k)}
+.tabs [aria-pressed=true]{background:var(--k);color:#fff}
+textarea{display:block;width:100%;min-height:240px;margin-top:20px;padding:0;border:0;background:none;font-size:19px;line-height:1.55;resize:none;outline-offset:8px}textarea:focus-visible{outline:1px solid var(--g3)}
+textarea::placeholder,input::placeholder{color:#767676}
+label{display:block;margin-top:22px;font-weight:700}
+input[type=text]{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 14px;border:1px solid var(--k);background:#fff;font-size:17px}
+.num{display:flex;align-items:center;gap:18px;margin-top:8px}.num button{width:52px;height:52px;border:1px solid var(--k);background:#fff;font-size:24px}
+.num output{font-size:44px;min-width:64px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{min-height:44px;padding:0 14px;border:1px solid var(--k);background:#fff;font-weight:600;font-size:15px}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cell{position:relative;height:114px;padding:9px;border:1px solid var(--g2);background:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:left;text-decoration:none;overflow:hidden}
+.cell .big{font-size:26px;color:#767676}.cell b{font-size:14px;font-weight:600;color:var(--mu)}
+.cell.now{background:var(--g1)}.cell.now .big,.cell.now b,.cell.dr .big,.cell.dr b{color:var(--k)}.cell.dr{border-color:var(--k)}
+.cell.done{padding:0;border:0;background:var(--k);color:#fff}.cell.done .ph,.cell.done .no{width:100%;height:60px}.cell.done div{padding:6px 9px 8px}.cell.done b{display:block;color:#fff;font-size:15px}
+.li{display:flex;align-items:center;gap:14px;padding:7px 0;border-bottom:1px solid var(--g2);text-decoration:none}.li .ph,.li .no{width:66px;height:66px;flex:none}
+.li>span{flex:1}.li span span{display:block;line-height:1.3}.li b{overflow-wrap:anywhere;display:block;font-size:17px;line-height:1.25}
+.fig{position:relative;flex:none;height:min(110vw,410px);background:var(--k)}.fig .ph,.fig .no{width:100%;height:100%}
+.back{position:absolute;left:24px;top:20px;min-height:44px;padding:0 14px;display:flex;align-items:center;background:#fff;color:var(--k);font-weight:600;font-size:15px;text-decoration:none}
+.fact{display:flex;gap:18px;align-items:center;margin-top:18px;padding:14px 0;border:solid var(--g2);border-width:1px 0;font-size:15px}.fact .big{font-size:48px;flex:none;white-space:nowrap}
+.shot{height:min(125vw,500px)}.shot .ph{object-fit:contain}.shot .no{background:#c4c4c4}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding-top:20px}.duo button{padding:0;border:0;background:var(--k);color:#fff;text-align:left}.duo .ph,.duo .no{width:100%;height:min(62vw,280px)}.duo b{display:block;padding:10px 12px}
+.cell.ft .ph,.cell.ft .no{height:76px}.mem{margin-top:24px}.mem .ph,.mem .no{width:100%;height:320px}
+.chips.w7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.chips.w7 button{padding:0}.chips [aria-pressed=true],.opt [aria-pressed=true]{background:var(--k);color:#fff}
+.lab{margin-top:24px;font-weight:700;overflow-wrap:anywhere}.pr{height:4px;background:var(--g2);margin:18px 0 22px}.pr i{display:block;height:4px;background:var(--k)}
+textarea.sm{min-height:120px;padding:12px 14px;border:1px solid var(--k);font-size:17px;line-height:1.45;margin-top:14px}
+.dy{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;text-align:center}.dy div{padding:6px 0;background:var(--g1);font-size:13px;color:var(--mu)}.dy b{display:block;font-size:16px}.dy .m{background:#fff;box-shadow:inset 0 0 0 1px var(--g3)}.dy .x{background:var(--k);color:#fff}
+.opt{display:grid;gap:6px;margin-top:10px}.opt button{min-height:52px;padding:8px 14px;border:1px solid var(--k);background:#fff;text-align:left;font-weight:600}
+.cv{display:block;width:100%;margin-top:18px}.cv text{font:600 12px Archivo,sans-serif;fill:var(--mu)}
+.row>.lnk{flex:none}.links{display:flex;flex-wrap:wrap;column-gap:20px}
+.yr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding-top:16px}.yr i{height:4px;background:#4a4a4a}.yr i.x{background:#fff}
+.let{white-space:pre-wrap;overflow-wrap:anywhere;font-size:21px;line-height:1.45}
+#msg{pointer-events:none;position:fixed;z-index:5;left:50%;translate:-50% 0;bottom:86px;width:min(382px,calc(100% - 48px));padding:14px 16px;background:var(--k);color:#fff;border:1px solid #fff;font-size:15px}
+.card>span:last-child{flex:none}main:not(:has(nav))~#msg{bottom:auto;top:14px}
+@supports(padding:max(1px,2px)){nav{padding-bottom:max(14px,env(safe-area-inset-bottom))}#msg{bottom:calc(86px + env(safe-area-inset-bottom))}}
+main:not(:has(nav))~#msg{bottom:auto;top:14px}
+.daily{position:relative;flex:none;padding:0 15px;text-decoration:none;font-weight:600;font-size:15px;display:flex;align-items:center;min-height:44px;margin-block:-12px}.daily::after{content:"";position:absolute;inset:6px 0;border:1px solid rgba(255,255,255,.6);border-radius:99px}.daily:active{opacity:.6}
+
+:root{--st:env(safe-area-inset-top,0px)}body::before{content:"";position:fixed;z-index:6;inset:0 0 auto;height:var(--st);background:#0b0b0b}main{padding-top:var(--st)}.v{min-height:calc(100dvh - var(--st))}main:not(:has(nav))~#msg{top:calc(14px + var(--st))}
+.st{margin:18px 0 0;padding:0;list-style:none}.st li{padding:14px 0;border-top:1px solid #4a4a4a;font-size:17px}
+#msg:empty{display:none}
+:focus-visible{outline:3px solid var(--g3);outline-offset:2px}
+@media(max-width:430px){body{background:#fff}}
+@media(max-width:350px){.p,nav,.wk{padding-inline:16px}.card{margin-inline:16px}.li b{font-size:15px}h1{font-size:31px}.big{font-size:40px}.back{left:16px}.hero .t,.hero .b{left:16px;right:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><div class="v dark"><p class="p top">Zwölf Briefe wird geladen …</p></div></main>
+<div id="msg" role="status"></div>
+<script>
+{
+const DAILY = true; // true: Bereich in Daily, mit Knopf zurück
+const HOME = true; // true: Version für den Home-Bildschirm, alles bleibt auf dem Gerät
+const $ = (s) => document.querySelector(s), app = $('#app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const Y = 2027, MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD = ['Mo','Di','Mi','Do','Fr','Sa','So'], WL = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const p2 = (n) => String(n).padStart(2, '0');
+const iso = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const D = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const wd = (d) => (d.getDay() + 6) % 7, dim = (m) => new Date(Y, m + 1, 0).getDate();
+const between = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+const FIRST = Y + '-01-01', LAST = Y + '-12-31';
+const today = () => iso(new Date());
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const words = (b) => [b?.stolz, b?.schwer, b?.weiter].join(' ').trim().split(/\s+/).filter(Boolean).length;
+const ZUR = DAILY ? '<a class="daily" href="../" aria-label="Zu Daily wechseln">Daily</a>' : '';
+const ARROW = '<svg aria-hidden="true" width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="2"><path d="M0 7h20M14 1l6 6-6 6"/></svg>';
+
+// Vorbilder, Januar bis Dezember. img/pos: großes Foto, k/kpos: kleines Foto. src: Bildnachweis.
+const C = 'https://commons.wikimedia.org/wiki/File:';
+const ATH = [
+{"key": "goggins", "name": "David Goggins", "sport": "Ultralauf", "zahl": "217 km", "text": "Badwater Ultramarathon, zu Fuß durch das Death Valley.", "idee": "Große Ziele beginnen mit einem ganz normalen Tag.", "kurz": "Lief 217 km durchs Death Valley", "img": "goggins-gross", "pos": "50% 18%", "k": "goggins", "kpos": "50% 20%", "alt": "David Goggins kühlt sich beim Badwater Ultramarathon mit Wasser", "src": ["Michael Lindsey, U.S. Navy, gemeinfrei", "https://commons.wikimedia.org/wiki/File:David_Goggins_Badwater_Ultramarathon_2007.jpg"]},
+{"key": "ronaldo", "name": "Cristiano Ronaldo", "sport": "Fußball", "zahl": "5", "text": "Fünfmal Champions-League-Sieger: einmal mit Manchester United, viermal mit Real Madrid.", "idee": "Auch der kürzeste Monat bringt dich weiter.", "kurz": "Fünfmal Champions-League-Sieger", "img": "ronaldo", "pos": "50% 3%", "kpos": "50% 8%", "alt": "Cristiano Ronaldo im Trikot der portugiesischen Nationalmannschaft", "src": ["Анна Нэсси, soccer.ru, CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo_2018.jpg"]},
+{"key": "kroos", "name": "Toni Kroos", "sport": "Fußball", "zahl": "6", "text": "Sechsmal Champions-League-Sieger: einmal mit Bayern München, fünfmal mit Real Madrid.", "idee": "Ruhig und genau schlägt laut und hektisch.", "kurz": "Sechsmal Champions-League-Sieger", "img": "kroos", "pos": "50% 12%", "kpos": "50% 12%", "alt": "Toni Kroos im Gespräch", "src": ["Real Madrid (YouTube), CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Toni_Kroos_Real_Madrid_2021.jpg"]},
+{"key": "messi", "name": "Lionel Messi", "sport": "Fußball", "zahl": "2022", "text": "Weltmeister mit Argentinien, bei seiner fünften Weltmeisterschaft.", "idee": "Dranbleiben zählt mehr als der erste Versuch.", "kurz": "Weltmeister 2022", "img": "messi", "pos": "50% 6%", "kpos": "50% 9%", "alt": "Lionel Messi im Trikot der argentinischen Nationalmannschaft", "src": ["Hossein Zohrevand, Tasnim News Agency, CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Lionel-Messi-Argentina-2022-FIFA-World-Cup.jpg"]},
+{"key": "saatci", "name": "Arda Saatçi", "sport": "Ultralauf", "zahl": "600 km", "text": "Zu Fuß vom Death Valley nach Los Angeles, im Mai 2026.", "idee": "Teil die Strecke in Stücke, die du schaffst.", "kurz": "Lief 600 km nach Los Angeles", "leer": 1},
+{"key": "gottwald", "name": "Kim Gottwald", "sport": "Ultralauf", "zahl": "449 km", "text": "448,9 km in knapp 67 Stunden, Last Soul Ultra 2025.", "idee": "Halbzeit. Noch eine Runde geht.", "kurz": "448,9 km in knapp 67 Stunden", "leer": 1},
+{"key": "kalecinski", "name": "Urs Kalecinski", "sport": "Bodybuilding", "zahl": "3", "text": "Dreimal in Folge Dritter bei der Classic Physique Olympia, 2022 bis 2024.", "idee": "Jedes Jahr wiederkommen ist auch eine Leistung.", "kurz": "Dreimal Dritter bei der Classic Physique Olympia", "leer": 1},
+{"key": "ruehl", "name": "Markus Rühl", "sport": "Bodybuilding", "zahl": "2002", "text": "Sieger der Night of Champions. Zwei Jahre später Fünfter beim Mr. Olympia.", "idee": "Masse entsteht aus vielen kleinen Einheiten.", "kurz": "Sieger der Night of Champions 2002", "img": "ruehl", "pos": "50% 4%", "k": "ruehl-klein", "alt": "Markus Rühl posiert vor Publikum", "src": ["Kuxu76, CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Markus_Rühl.jpg"]},
+{"key": "arnold", "name": "Arnold Schwarzenegger", "sport": "Bodybuilding", "zahl": "7", "text": "Siebenmal Mr. Olympia: von 1970 bis 1975 und noch einmal 1980.", "idee": "Nach einer Pause kannst du wieder einsteigen.", "kurz": "Siebenmal Mr. Olympia", "leer": 1},
+{"key": "kipchoge", "name": "Eliud Kipchoge", "sport": "Marathon", "zahl": "1:59:40", "text": "Als Erster die Marathondistanz unter zwei Stunden, Wien 2019. Kein offizieller Rekord.", "idee": "Ein gleichmäßiges Tempo trägt dich am weitesten.", "kurz": "Marathondistanz unter zwei Stunden", "img": "kipchoge", "pos": "50% 2%", "k": "kipchoge-klein", "alt": "Eliud Kipchoge läuft beim Berlin-Marathon 2022", "src": ["Desitlicheresguruweil, CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Eliud_Kipchoge_in_Berlin.jpg"]},
+{"key": "biles", "name": "Simone Biles", "sport": "Turnen", "zahl": "11", "text": "Elf olympische Medaillen. 2021 stieg sie aus mehreren Finals aus, 2024 holte sie dreimal Gold.", "idee": "Eine Pause ist kein Ende.", "kurz": "Elf olympische Medaillen", "img": "biles", "pos": "50% 12%", "k": "biles-klein", "alt": "Simone Biles in der Luft über dem Stufenbarren, Rio 2016", "src": ["Fernando Frazão, Agência Brasil, CC BY 3.0 BR", "https://commons.wikimedia.org/wiki/File:Simone_Biles_Rio_2016.jpg"]},
+{"key": "dirk", "name": "Dirk Nowitzki", "sport": "Basketball", "zahl": "21", "text": "Jahre bei den Dallas Mavericks. 2011 wurde er dort NBA-Champion.", "idee": "Du bist noch da. Darum ging es.", "kurz": "21 Jahre bei einem Verein", "img": "dirk", "pos": "50% 6%", "k": "dirk-klein", "alt": "Dirk Nowitzki im Trikot der Dallas Mavericks", "src": ["Keith Allison, CC BY-SA 2.0", "https://commons.wikimedia.org/wiki/File:Dirk_Nowitzki_2.jpg"]}
+];
+
+// Daten. Alles liegt in der Datenbank der Seite, nur für die Person, der sie gehört.
+let db = null, assets = null, ready = false, failed = '';
+// Speicher auf dem Gerät (IndexedDB) mit derselben Schnittstelle wie in der Claude-Version
+const lokal = (() => {
+  let idb = null; const M = new Map(), L = [];
+  const open = new Promise((ok, no) => { const q = indexedDB.open('zwoelf-briefe', 1); q.onupgradeneeded = () => q.result.createObjectStore('docs'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const run = (mode, fn) => new Promise((ok, no) => { const t = idb.transaction('docs', mode, { durability: 'strict' }), r = fn(t.objectStore('docs')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); });
+  const big = (p) => p.startsWith('bilder/');
+  const mix = (a, b) => { const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? mix(o[k] && typeof o[k] === 'object' ? o[k] : {}, b[k]) : b[k]; return o; };
+  const snap = (c) => ({ metadata: { fromCache: false }, docs: [...M].filter(([p]) => p.startsWith(c + '/')).map(([p, v]) => ({ id: p.slice(c.length + 1), data: () => v })) });
+  const tell = (c) => L.forEach((l) => (!c || l.c === c) && l.f(snap(l.c)));
+  let asked = false; const keepIt = () => { if (!asked) { asked = true; navigator.storage?.persist?.().catch(() => {}); } };
+  const put = async (p, v) => { await run('readwrite', (s) => v === undefined ? s.delete(p) : s.put(v, p)); keepIt(); if (big(p)) return; if (v === undefined) M.delete(p); else M.set(p, v); tell(p.split('/')[0]); };
+  const read = async (p) => big(p) ? run('readonly', (s) => s.get(p)) : M.get(p);
+  const db = {
+    doc: (p) => ({ get: async () => { const v = await read(p); return { exists: v !== undefined, data: () => v }; }, set: (v) => put(p, v), update: async (v) => put(p, mix(await read(p) || {}, v)), delete: () => put(p, undefined) }),
+    collection: (c) => ({ onSnapshot: (f) => { L.push({ c, f }); f(snap(c)); } }),
+    // Alles oder nichts: erst wenn der ganze Vorgang gelungen ist, gilt der neue Stand
+    replaceAll: async (docs) => { await run('readwrite', (s) => { s.clear(); for (const [p, v] of Object.entries(docs)) s.put(v, p); }); keepIt(); M.clear(); for (const [p, v] of Object.entries(docs)) if (!big(p)) M.set(p, v); tell(); },
+  };
+  const ready = (async () => { idb = await open; idb.onversionchange = () => idb.close(); await new Promise((ok, no) => { const q = idb.transaction('docs').objectStore('docs').openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return ok(); if (!big(c.key)) M.set(c.key, c.value); c.continue(); }; q.onerror = () => no(q.error); }); return db; })().catch(() => null);
+  return { use: async (n) => n === 'db' ? ready : n === 'assets' ? { upload: async (b) => ({ id: await toData(b) }) } : null };
+})();
+
+const S = { vorsaetze: null, tage: null, briefe: null, vorbilder: null, fortschritt: null, wochen: null, quartale: null };
+const over = {}, queue = {};
+let day = null, month = null, tab = 0, read = null, form = null, pl = null, wf = null, mf = null, qf = null, bk = null, letter = null;
+const say = (t) => { $('#msg').textContent = t; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 5000); };
+let ok, no; const conn = new Promise((a, b) => { ok = a; no = b; }); conn.catch(() => {});
+const seen = {};
+const save = (path, fn) => queue[path] = (queue[path] || Promise.resolve()).catch(() => {}).then(async () => {
+  await conn;
+  try { return await fn(db.doc(path)); }
+  catch (e) { if (e?.code !== 'unavailable') throw e; await new Promise((r) => setTimeout(r, 900)); return fn(db.doc(path)); }
+});
+const merge = (path, data) => save(path, async (ref) => (await ref.get()).exists ? ref.update(data) : ref.set(data));
+const oops = () => say('Das konnte gerade nicht gespeichert werden. Versuch es bitte noch einmal.');
+
+const habits = () => Object.entries(S.vorsaetze || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.angelegt || 0) - (b.angelegt || 0));
+const active = () => habits().filter((h) => !h.beendet);
+const done = (d, id) => over[d + '|' + id] ?? !!S.tage?.[d]?.done?.[id];
+const count = (m, id) => { let n = 0; for (let i = 1; i <= dim(m); i++) n += done(`${Y}-${p2(m + 1)}-${p2(i)}`, id); return n; };
+const inMonth = (m) => habits().filter((h) => !h.beendet || count(m, h.id));
+// Ein geändertes Ziel gilt ab seinem Monat, frühere Monate behalten ihr altes
+const aim = (h, m) => { const k = Object.keys(h.ziele || {}).filter((x) => x <= key(m)).sort().pop(); return (k && h.ziele[k]) || h.ziel || 1; };
+const goal = (h, m) => Math.min(aim(h, m), dim(m));
+const setAim = (h, n) => { const m = nowM(); return !m || !h?.ziel ? { ziel: n } : n === aim(h, m) ? {} : { ziele: { ...h.ziele, [key(m)]: n } }; };
+const nowM = () => { const t = today(); return t < FIRST ? 0 : t > LAST ? 11 : D(t).getMonth(); };
+const key = (m) => Y + '-' + p2(m + 1);
+// Geplante Tage: Der Wochenplan geht vor, sonst gelten die festen Tage aus Brief 0
+const add = (s, n) => { const x = D(s); x.setDate(x.getDate() + n); return iso(x); };
+const monday = (s) => add(s, -wd(D(s)));
+const days = (h, s) => S.wochen?.[monday(s)]?.plan?.[h.id] ?? (h.tage?.length ? h.tage : null);
+const due = (h, s) => { const l = days(h, s); return !l || l.includes(wd(D(s))); };
+const missed = (h) => { const l = []; if (!h.planab) return l; for (let s = add(today(), -1); s >= FIRST && s >= h.planab && !done(s, h.id); s = add(s, -1)) if (days(h, s) && due(h, s)) l.unshift(s); return l; };
+const und = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
+const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const ZEIT = ['Morgens','Mittags','Nach der Arbeit','Abends'], HUERDE = ['Müde','Keine Zeit','Keine Lust','Schlechtes Wetter'], HT = ['ich müde bin','ich keine Zeit habe','ich keine Lust habe','das Wetter schlecht ist'];
+const chips = (k, l, on, c = '') => `<div class="chips ${c}">${l.map((x, i) => `<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${!!on(i)}">${x}</button>`).join('')}</div>`;
+const flip = (l, v) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]).sort();
+const perMonth = (l) => Math.floor(l.length * 52 / 12);
+// Der Text eines Plans, wie er in Brief 0 steht
+const planned = (h) => h.tage?.length && h.warum;
+const text = (h) => ({ name: h.name, zeilen: [`${cap1(und(h.tage.length === 7 ? ['jeden Tag'] : h.tage.map((i) => WL[i].toLowerCase() + 's')))}${h.zeit != null ? ', ' + ZEIT[h.zeit].replace(/^./, (c) => c.toLowerCase()) : ''}.`, ...(h.huerde != null && h.mini ? [`Wenn ${HT[h.huerde]}: ${h.mini.replace(/[.!]$/, '')}.`] : []), `Darum mache ich das: ${h.warum}`] });
+const letter0 = (l, c = '') => l.map((x) => `<div style="margin-top:24px"><b style="font-size:18px;overflow-wrap:anywhere">${esc(x.name)}</b>${x.zeilen.map((z) => `<p class="let" style="margin-top:8px;font-size:19px">${esc(z)}</p>`).join('')}</div>`).join('');
+// Welche Woche gerade geplant wird: am Sonntag die nächste, sonst die laufende
+const weekNow = () => { const t = today(); return wd(D(t)) === 6 ? add(t, 1) : monday(t); };
+const quarter = () => { const t = today(); for (const q of [1, 2, 3]) { const e = `${Y}-${p2(q * 3)}-${dim(q * 3 - 1)}`; if (t >= e && t <= add(e, 14)) return q; } return 0; };
+// Messwerte: 00 ist der Startwert, Zeiten werden in Sekunden gespeichert
+const UNIT = ['min','km','kg','Anzahl'];
+const show = (h, v) => { if (h.einheit === 'min') { const t = Math.round(v), H = Math.floor(t / 3600), M = Math.floor(t % 3600 / 60); return (H ? H + ':' + p2(M) : M) + ':' + p2(t % 60); } return String(Math.round(v * 100) / 100).replace('.', ','); };
+const unit = (h) => h.einheit === 'Anzahl' ? '' : ' ' + h.einheit;
+const read1 = (h, t) => { t = t.trim(); if (h.einheit === 'min') { if (!/^\d{1,3}(:[0-5]\d){0,2}$/.test(t)) return NaN; const p = t.split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + (p[1] || 0); } return /^\d{1,6}([.,]\d{1,2})?$/.test(t) ? +t.replace(',', '.') : NaN; };
+const vals = (h) => Array.from({ length: 13 }, (_, i) => [i, h.werte?.[Y + '-' + p2(i)]]).filter((x) => typeof x[1] === 'number');
+const curve = (h, sel) => {
+  const v = vals(h); if (v.length < 2) return '';
+  const n = v.map((x) => x[1]), lo = Math.min(...n), hi = Math.max(...n), raw = Math.max((hi - lo) / 3, h.einheit === 'min' ? 5 : .1);
+  const st = h.einheit === 'min' ? [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 18000].find((x) => x >= raw) || raw : [1, 2, 5, 10].map((x) => x * 10 ** Math.floor(Math.log10(raw))).find((x) => x >= raw - 1e-9);
+  const a = Math.floor(lo / st + 1e-9) * st, b = Math.max(Math.ceil(hi / st - 1e-9) * st, a + st), X = (i) => 52 + i * 22.4, y = (t) => 150 - (t - a) / (b - a) * 134, g = [];
+  for (let t = a; t <= b + st / 2; t += st) g.push(t);
+  return `<svg class="cv" viewBox="0 0 342 182" role="img" aria-label="${esc(h.messname)}: ${v.map(([i, x]) => SLOT[i] + ' ' + show(h, x)).join(', ')}">${g.map((t) => `<path d="M46 ${y(t)}H338" stroke="#dcdcdc"/><text x="0" y="${y(t) + 4}">${show(h, t)}</text>`).join('')}<path d="M${v.map(([i, x]) => X(i) + ' ' + y(x)).join('L')}" fill="none" stroke="#0b0b0b" stroke-width="2"/>${v.map(([i, x]) => `<circle cx="${X(i)}" cy="${y(x)}" r="${i === sel ? 7 : 4.5}" fill="#0b0b0b" stroke="#fff" stroke-width="2"/>`).join('')}${[[0,'Start'],[3,'Mär'],[6,'Jun'],[9,'Sep'],[12,'Dez']].map(([i, t]) => `<text x="${i === 12 ? 338 : X(i)}" y="176" text-anchor="${i === 12 ? 'end' : 'middle'}">${t}</text>`).join('')}</svg>`;
+};
+const bad = new Set();
+const ownCache = {};
+const ownUrl = (k, v) => { if (!v.startsWith('data:')) return '/_blob/' + v; const c = ownCache[k]; return c?.v === v ? c.u : (ownCache[k] = { v, u: toUrl(v) }).u; };
+const pic = (a, big) => {
+  const own = S.vorbilder?.[a.key]?.foto;
+  const u = own ? ownUrl(a.key, own) : `img/${a.key}${big ? '' : '-k'}.webp`;
+  if (bad.has(u) || (a.leer && !own)) return `<div class="no"${big ? '' : ` role="img" aria-label="${esc(a.name)}" style="font-size:20px"`}>${big ? esc(a.name) : a.name.split(' ').map((x) => x[0]).join('')}</div>`;
+  return `<img decoding="sync" class="ph${own ? ' own' : ''}" src="${esc(u)}" alt="${esc(own ? a.name : a.alt)}" style="object-position:${own ? S.vorbilder[a.key].pos || '50% 25%' : big ? a.pos : '50% 50%'}">`;
+};
+const nav = (on) => `<nav aria-label="Bereiche">${[['heute','Heute'],['monat','Monat'],['briefe','Briefe'],['vorbilder','Vorbilder']].map(([h, n]) => `<a href="#${h}"${h === on ? ' aria-current="page"' : ''}><span>${n}</span></a>`).join('')}</nav>`;
+
+// Fortschrittsfotos: 00 ist das Startfoto. Die Bilder liegen einzeln in der Datenbank, weil dort nur die Eigentümerin oder der Eigentümer lesen darf, und werden erst bei Bedarf geholt.
+const shots = {}, SLOT = ['Start', ...MON];
+const has = (i) => S.fortschritt?.[Y + '-' + p2(i)];
+const slotOpen = (i) => !i || today() >= `${Y}-${p2(i)}-01`;
+const toUrl = (d) => { const b = atob(d.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([a], { type: d.slice(5, d.indexOf(';')) })); };
+const shot = (i) => {
+  const k = Y + '-' + p2(i), m = has(i); if (!m) return '';
+  const c = shots[k];
+  if (c?.v === m.stand && c.url) return `<img decoding="sync" class="ph own" src="${c.url}" alt="Dein Foto, ${SLOT[i]}">`;
+  if (c?.v !== m.stand) { shots[k] = { v: m.stand }; (async () => { try { await conn; const d = (await db.doc('bilder/' + k).get()).data()?.bild; if (!/^data:image\/jpeg;base64,/.test(d || '')) throw 0; shots[k] = { v: m.stand, url: toUrl(d) }; } catch { shots[k] = { v: m.stand, err: 1 }; } later(); })(); }
+  return `<div class="no">${c?.err ? 'Foto lässt sich gerade nicht laden' : 'Lädt …'}</div>`;
+};
+// Sicherung: eine Datei mit allen Dokumenten, Fotos als eingebettete Bilder
+const DAT = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/;
+const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let skipInstall = false;
+const lastSave = () => { try { const x = localStorage.getItem('zb-sicherung'); return /^\d{4}-\d\d-\d\d$/.test(x || '') ? x : ''; } catch { return ''; } };
+const saved = () => { try { localStorage.setItem('zb-sicherung', today()); } catch {} };
+const stale = () => { const l = lastSave(); return l ? between(l, today()) > 30 : Object.keys(S.tage || {}).length > 6; };
+const grab = async (u) => { const x = await fetch(u); if (!x.ok) throw new Error(u); return toData(await x.blob()); };
+const prep = async () => {
+  const me = bk = {};
+  try {
+    await conn; const docs = {};
+    for (const c of Object.keys(S)) for (const [id, v] of Object.entries(S[c] || {})) docs[c + '/' + id] = v;
+    for (const id of Object.keys(S.fortschritt || {})) { const b = (await db.doc('bilder/' + id).get()).data(); if (!b) throw new Error('bild'); docs['bilder/' + id] = b; }
+    for (const a of ATH) { const o = S.vorbilder?.[a.key]?.foto;
+      if (o && !o.startsWith('data:')) docs['vorbilder/' + a.key] = { foto: await grab('/_blob/' + o), pos: '' };
+      else if (!o && a.privat) docs['vorbilder/' + a.key] = { foto: await grab(`img/${a.key}.webp`), pos: a.pos }; }
+    me.file = new Blob([JSON.stringify({ app: 'zwoelf-briefe', format: 1, am: today(), docs })], { type: 'application/json' });
+  } catch { me.err = 'Ein Foto oder Eintrag ließ sich nicht laden. Öffne diese Seite bitte noch einmal.'; }
+  if (bk === me) later();
+};
+// Aus einer Datei wird nur übernommen, was die App kennt
+const tidy = (raw) => {
+  if (raw?.app !== 'zwoelf-briefe' || raw.format !== 1 || !/^\d{4}-\d\d-\d\d$/.test(raw.am) || typeof raw.docs !== 'object') throw new Error('format');
+  const out = {}, str = (x, n = 300) => typeof x === 'string' ? x.slice(0, n) : '', num = (x, a, b) => typeof x === 'number' && x >= a && x <= b, wk = (l) => Array.isArray(l) ? l.filter((x) => Number.isInteger(x) && num(x, 0, 6)) : [], obj = (o) => Object.entries(o && typeof o === 'object' ? o : {}), ID = /^[a-zA-Z0-9_-]{1,40}$/, MO = /^2027-(0\d|1[0-2])$/, DAY = /^\d{4}-\d\d-\d\d$/;
+  const map = (o, ok, f) => Object.fromEntries(obj(o).filter(([k, v]) => ok.test(k) && f(v)));
+  for (const [p, d] of obj(raw.docs)) { const [c, id, x] = p.split('/'); if (x != null || !ID.test(id || '') || !d || typeof d !== 'object') continue; let v;
+    if (c === 'vorsaetze' && str(d.name)) { v = { name: str(d.name, 60), mini: str(d.mini, 60), ziel: num(d.ziel, 1, 31) ? Math.round(d.ziel) : 12, angelegt: num(d.angelegt, 0, 1e16) ? d.angelegt : Date.now(), beendet: !!d.beendet };
+      if (d.warum) v.warum = str(d.warum); if (Array.isArray(d.tage)) v.tage = wk(d.tage); if (DAY.test(d.planab)) v.planab = d.planab; if (d.ziele) v.ziele = map(d.ziele, MO, (n) => Number.isInteger(n) && num(n, 1, 31));
+      for (const k of ['zeit', 'huerde']) if ([0, 1, 2, 3].includes(d[k])) v[k] = d[k];
+      if (d.messname && UNIT.includes(d.einheit)) Object.assign(v, { messname: str(d.messname, 40), einheit: d.einheit, besser: d.besser === 1 ? 1 : 0, werte: map(d.werte, MO, (n) => num(n, 0, 1e7)) }); }
+    else if (c === 'tage' && DAY.test(id)) v = { done: Object.fromEntries(obj(d.done).filter(([k]) => ID.test(k)).map(([k, b]) => [k, !!b])) };
+    else if (c === 'briefe' && MO.test(id)) { v = { stolz: str(d.stolz, 20000), schwer: str(d.schwer, 20000), weiter: str(d.weiter, 20000), abgelegt: !!d.abgelegt, geaendert: num(d.geaendert, 0, 1e16) ? d.geaendert : 0 }; if (Array.isArray(d.plan)) v.plan = d.plan.map((q) => ({ name: str(q?.name, 60), zeilen: (Array.isArray(q?.zeilen) ? q.zeilen : []).map((z) => str(z, 400)) })); }
+    else if (c === 'vorbilder' && (d.foto === '' || DAT.test(d.foto))) v = { foto: d.foto, pos: /^\d+% \d+%$/.test(d.pos) ? d.pos : '' };
+    else if (c === 'fortschritt' && MO.test(id) && DAY.test(d.datum) && num(d.stand, 0, 1e16)) v = { datum: d.datum, stand: d.stand };
+    else if (c === 'bilder' && MO.test(id) && DAT.test(d.bild)) v = { bild: d.bild };
+    else if (c === 'wochen' && DAY.test(id)) { v = {}; if ([0, 1, 2].includes(d.schwer)) v.schwer = d.schwer; if (d.plan) v.plan = Object.fromEntries(obj(d.plan).filter(([k]) => ID.test(k)).map(([k, l]) => [k, wk(l)])); if (DAY.test(d.am)) v.am = d.am; }
+    else if (c === 'quartale' && /^2027-[123]$/.test(id)) v = { wahl: Object.fromEntries(obj(d.wahl).filter(([k]) => ID.test(k)).map(([k, w]) => [k, str(w, 20)])), am: DAY.test(d.am) ? d.am : raw.am };
+    if (v) out[c + '/' + id] = v; }
+  for (const p of Object.keys(out)) if (p.startsWith('fortschritt/') && !out[p.replace('fortschritt', 'bilder')]) delete out[p];
+  const n = (c) => Object.keys(out).filter((p) => p.startsWith(c + '/')).length; if (!n('vorsaetze')) throw new Error('leer');
+  return { docs: out, am: raw.am, v: n('vorsaetze'), t: n('tage'), b: Object.entries(out).filter(([p, d]) => p.startsWith('briefe/') && (d.plan || words(d))).length, f: n('bilder') };
+};
+let pair = null, skipDay = null;
+const skipped = () => { if (skipDay == null) try { skipDay = localStorage.getItem('zb-weiter') || ''; } catch { skipDay = ''; } return skipDay; };
+const V = {
+  start() {
+    if (DAILY && !installed() && !skipInstall) return `<div class="v dark"><div class="p" style="padding-top:44px"><h1>Öffne Daily auf dem Home-Bildschirm</h1><p style="margin-top:14px;color:#d6d6d6">Dort tippst du oben auf 2027. Der Browser hier hat einen eigenen Speicher, Einträge von hier siehst du in der App nicht.</p></div><div class="p end" style="padding-block:28px 34px"><button class="lnk" data-browser>Trotzdem im Browser nutzen</button></div></div>`;
+    if (HOME && !installed() && !skipInstall) return `<div class="v dark"><div class="p" style="padding-top:44px"><h1>Erst auf den Home-Bildschirm</h1><p style="margin-top:14px;color:#d6d6d6">Dort startet Zwölf Briefe wie eine App, auch ohne Internet. Deine Einträge machst du danach in der App, nicht hier im Browser.</p><ol class="st"><li>Tippe unten auf <b>Teilen</b>. Siehst du es nicht, tippe zuerst auf die drei Punkte.</li><li>Wähle <b>Zum Home-Bildschirm</b>.</li><li>Tippe auf <b>Hinzufügen</b> und öffne die App dort.</li></ol></div><div class="p end" style="padding-block:28px 34px"><button class="lnk" data-browser>Trotzdem im Browser nutzen</button></div></div>`;
+    return `<div class="v dark"><img class="ph" src="img/goggins-start.webp" alt="David Goggins kühlt sich beim Badwater Ultramarathon mit Wasser" style="position:absolute;inset:0;width:100%;height:100%;object-position:54% 0"><div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 32%,rgba(0,0,0,.62) 62%,rgba(0,0,0,.92))"></div>
+<div class="row p" style="position:relative;padding-top:24px;font-weight:600"><span>Zwölf Briefe</span>${ZUR || '<span>2027</span>'}</div>
+<div class="p end" style="position:relative;padding-bottom:34px"><h1 style="font-size:42px">Jeden Monat ein Brief an dich</h1><p style="margin:14px 0 24px;font-size:17px">Halte fest, was du geschafft hast. An Silvester 2027 liest du alle zwölf.</p><a class="btn inv" href="#vorsatz-neu">Ersten Vorsatz festlegen${ARROW}</a>${HOME ? `<a class="lnk" href="#sicherung" style="margin-top:10px">Ich habe eine Sicherung</a>` : ''}</div></div>`;
+  },
+  heute() {
+    if (!habits().length) return V.start();
+    const t = today(), pre = t < FIRST, cap = t > LAST ? LAST : t;
+    if (!day || day > cap) day = pre ? FIRST : cap;
+    if (day === t && !pre && t <= LAST && skipped() !== t) { const h = active().find((h) => !done(t, h.id) && missed(h).length > 1); if (h) return V.zurueck(h); }
+    const d = D(day), m = d.getMonth(), hs = active(), a = ATH[m];
+    const sum = hs.reduce((n, h) => n + Math.min(count(m, h.id), goal(h, m)), 0), all = hs.reduce((n, h) => n + goal(h, m), 0);
+    const k = hs.filter((h) => done(day, h.id)).length, on = hs.filter((h) => due(h, day)), rest = hs.filter((h) => !due(h, day)), all1 = on.length ? on.every((h) => done(day, h.id)) : k;
+    const head = pre ? (between(t, FIRST) === 1 ? 'Morgen geht es los' : `Noch ${between(t, FIRST)} Tage bis zum Start`) : !hs.length ? 'Gerade kein Vorsatz aktiv' : all1 ? (day === t ? 'Alles geschafft für heute' : 'Alles geschafft') : k ? plural(k, 'Schritt ist geschafft', 'Schritte sind geschafft') : !on.length ? (day === t ? 'Heute ist Pause' : 'Tag ohne Plan') : day === t ? 'Heute zählt ein kleiner Schritt' : 'Etwas nachtragen?';
+    const mo = new Date(d); mo.setDate(d.getDate() - wd(d));
+    const week = WD.map((w, i) => { const x = new Date(mo); x.setDate(mo.getDate() + i); const s = iso(x), n = hs.filter((h) => done(s, h.id)).length, off = s < FIRST || s > cap;
+      return `<button type="button" id="d${s}" data-day="${s}" aria-pressed="${s === day}" aria-label="${WL[i]}, ${x.getDate()}. ${MON[x.getMonth()]}, ${plural(n, 'Eintrag', 'Einträge')}"${off ? ' disabled' : ''}><span class="xs mu">${w}</span><b>${x.getDate()}</b><i class="${n ? '' : 'o'}"></i></button>`; }).join('');
+    const b = S.briefe?.[key(m)], left = dim(m) - d.getDate();
+    const row = (h) => `<button type="button" class="hab" id="h${h.id}" data-tick="${h.id}" aria-pressed="${done(day, h.id)}"${pre ? ' disabled' : ''}><span class="box"><svg aria-hidden="true" width="16" height="13" viewBox="0 0 16 13" fill="none" stroke="#fff" stroke-width="2.6"><path d="M1 6.5 6 11 15 1"/></svg></span><span style="flex:1"><b>${esc(h.name)}</b>${h.mini ? `<span class="s mu">${esc(h.mini)}</span>` : ''}</span><span class="s" style="font-weight:600;white-space:nowrap">${count(m, h.id)} von ${goal(h, m)}</span></button>`;
+    const q = quarter(), wn = weekNow(), W = wd(D(t)), no = hs.find((h) => !planned(h));
+    const c = t > LAST || !hs.length ? null : q && !S.quartale?.[Y + '-' + q] ? ['quartal', `${['Erstes','Zweites','Drittes'][q - 1]} Quartal`, 'Passen deine Vorsätze noch?', 'Prüfen'] : !pre && (W === 6 || W < 2) && !S.wochen?.[wn]?.am && add(wn, -1) >= FIRST && wn <= LAST ? ['woche', 'Sonntagsminute', 'Leg deine Tage für die Woche fest', 'Planen'] : !S.briefe?.[Y + '-00']?.abgelegt ? [no ? 'plan-' + no.id : 'brief0', 'Brief 0', no ? 'Mach einen festen Plan für dein Jahr' : 'Dein Plan ist fertig', no ? 'Schreiben' : 'Ansehen'] : HOME && stale() ? ['sicherung', 'Sicherung', 'Deine Einträge liegen nur auf diesem iPhone', 'Speichern'] : null;
+    return `<div class="v"><div class="hero">${pic(a, 1)}<div class="t row"><span>${pre ? 'Silvester 2026' : `${WL[wd(d)]}, ${d.getDate()}. ${MON[m]}`}</span>${ZUR || `<span>${sum} von ${all}</span>`}</div>
+<div class="b"><h1 style="font-size:34px">${head}</h1>${DAILY ? `<div class="row" style="margin-top:12px;font-weight:600;font-size:15px"><div class="bar" style="margin:0;flex:1"><i style="transform:scaleX(${all ? sum / all : 0})"></i></div><span style="flex:none">${sum} von ${all}</span></div>` : `<div class="bar"><i style="transform:scaleX(${all ? sum / all : 0})"></i></div>`}</div></div>
+<div class="wk">${week}</div>
+<div class="p">${on.map(row).join('')}${rest.length ? `<p class="s mu" style="margin-top:18px">${day === t ? 'Heute' : 'An diesem Tag'} nicht geplant</p>${rest.map(row).join('')}` : ''}
+<div class="links" style="margin-top:6px"><a class="lnk" href="#vorsaetze">Vorsätze bearbeiten</a>${pre || t > LAST || !hs.length ? '' : '<a class="lnk" href="#woche">Woche planen</a>'}<a class="lnk" href="#sicherung">Sicherung</a></div></div>
+${c ? `<a class="card" href="#${c[0]}" style="margin-bottom:0;background:var(--k);color:#fff"><span><b>${c[1]}</b><br><span class="s" style="color:#d6d6d6">${c[2]}</span></span><span style="font-weight:600">${c[3]}</span></a>` : ''}
+${pre ? `<p class="p mu" style="margin:12px 0 24px">Ab dem 1. Januar hakst du hier jeden Tag ab.</p>` : `<a class="card" href="#schreiben-${p2(m + 1)}"><span><b>${MON[m]}brief</b><br><span class="s mu">${b?.abgelegt ? 'Liegt bereit bis Silvester' : left ? `Noch ${plural(left, 'Tag', 'Tage')} in diesem Monat` : 'Heute ist der letzte Tag'}</span></span><span style="font-weight:600">${b?.abgelegt ? plural(words(b), 'Wort', 'Wörter') : words(b) ? 'Weiter' : 'Notiz'}</span></a>`}
+${nav('heute')}</div>`;
+  },
+  monat() {
+    month ??= nowM(); const m = month, t = today(), hs = inMonth(m);
+    let tot = 0, cal = WD.map((w) => `<div class="xs mu">${w}</div>`).join('') + '<div></div>'.repeat(wd(new Date(Y, m, 1)));
+    for (let i = 1; i <= dim(m); i++) { const s = `${key(m)}-${p2(i)}`, n = hs.filter((h) => done(s, h.id)).length; tot += n;
+      cal += `<button type="button" data-goto="${s}" class="${n ? (active().filter((h) => due(h, s)).every((h) => done(s, h.id)) ? 'f' : 'h') : ''}${s === t ? ' n' : ''}" aria-label="${i}. ${MON[m]}, ${plural(n, 'Eintrag', 'Einträge')}"${s > t ? ' disabled' : ''}>${i}</button>`; }
+    const left = m === nowM() && t >= FIRST && t <= LAST ? dim(m) - D(t).getDate() : -1;
+    const a = ATH[m], st = left > 0 ? `Noch ${plural(left, 'Tag', 'Tage')}` : left === 0 ? 'Letzter Tag' : key(m) < t.slice(0, 7) ? 'Abgeschlossen' : between(t, key(m) + '-01') === 1 ? 'Startet morgen' : 'Kommt noch';
+    return `<div class="v"><div class="hero mo">${pic(a, 1)}<div class="t row"><a href="#vorbild-${a.key}">${a.name}</a><span>2027</span></div>
+<div class="b row" style="align-items:flex-end"><div><h1 style="font-size:clamp(22px,7.6vw,36px)">${MON[m]}</h1><p style="margin-top:6px">${st}</p></div><div class="big" style="flex:none;font-size:${tot > 99 ? 42 : 72}px;line-height:.8" aria-label="${plural(tot, 'Eintrag', 'Einträge')}">${tot}</div></div></div>
+<div class="p row" style="padding-top:8px"><button class="lnk" data-m="-1"${m ? '' : ' disabled style="visibility:hidden"'}>${MON[m - 1] || ''}</button><button class="lnk" data-m="1"${m < 11 ? '' : ' disabled style="visibility:hidden"'}>${MON[m + 1] || ''}</button></div>
+<div class="p cal" style="padding-top:8px">${cal}</div>
+<p class="p xs mu" style="padding-top:10px">Grau: etwas geschafft. Schwarz: alles Geplante geschafft. Tippe auf einen Tag, um ihn nachzutragen.</p>
+<a class="card" href="#${slotOpen(m + 1) ? 'foto-' + p2(m + 1) : 'fotos'}" style="margin-block:14px 4px"><span><b>Fortschrittsfoto</b><br><span class="s mu">${has(m + 1) ? 'Gespeichert' : slotOpen(m + 1) ? 'Für diesen Monat noch offen' : has(0) ? 'Dein Startfoto ist gespeichert' : 'Mach heute dein Startfoto'}</span></span><span style="font-weight:600">${has(m + 1) ? 'Ansehen' : 'Öffnen'}</span></a>
+<div class="p" style="padding-block:14px 28px">${hs.map((h) => { const n = count(m, h.id), g = goal(h, m); return `<div style="padding:9px 0"><div class="row"><b style="overflow-wrap:anywhere">${esc(h.name)}</b><span style="flex:none;white-space:nowrap">${n} von ${g}</span></div><div class="seg">${Array.from({ length: g }, (_, i) => `<i class="${i < n ? 'x' : ''}"></i>`).join('')}</div><a class="lnk s" href="#werte-${h.id}">${h.messname ? `${esc(h.messname)}${vals(h).length ? ': ' + show(h, vals(h).pop()[1]) + unit(h) : ''}` : 'Messwert hinzufügen'}</a></div>`; }).join('') || '<p class="mu">Noch keine Vorsätze.</p>'}</div>${nav('monat')}</div>`;
+  },
+  vorsaetze() {
+    const off = habits().filter((h) => h.beendet), li = (h) => `<a class="li" href="#vorsatz-${h.id}" style="min-height:66px"><span><b>${esc(h.name)}</b><span class="s mu">${esc([h.mini, `${aim(h, nowM())}-mal im Monat`].filter(Boolean).join(', '))}</span></span><span class="s" style="flex:none;font-weight:600">Ändern</span></a>`;
+    return `<div class="v"><div class="p top"><h1>Deine Vorsätze</h1><p class="mu" style="margin-top:6px">Zwei bis vier reichen für ein ganzes Jahr.</p></div><div class="p" style="padding-block:14px 24px">${active().map(li).join('')}${off.length ? `<p style="margin-top:28px;font-weight:700">Beendet</p>${off.map(li).join('')}` : ''}<a class="btn" href="#vorsatz-neu" style="margin-top:24px">Vorsatz hinzufügen${ARROW}</a></div>${nav('heute')}</div>`;
+  },
+  vorsatz(id) {
+    const h = S.vorsaetze?.[id], neu = id === 'neu';
+    if (!neu && !h) return V.vorsaetze();
+    if (form?.id !== id) form = { id, name: h?.name || '', mini: h?.mini || '', ziel: h ? aim(h, nowM()) : 12 };
+    return `<form class="v" id="f"><div class="p top"><h1>${neu ? 'Neuer Vorsatz' : 'Vorsatz ändern'}</h1>
+<label for="name">Was nimmst du dir vor?</label><input type="text" id="name" maxlength="60" autocomplete="off" placeholder="Zum Beispiel Laufen" value="${esc(form.name)}">
+${neu ? `<div class="chips">${[['Laufen','10 Minuten reichen',12],['Krafttraining','Ein Satz reicht',12],['Lesen','2 Seiten reichen',20],['Früh schlafen','Handy aus um 22 Uhr',20]].map((x, i) => `<button type="button" data-chip='${JSON.stringify(x)}'>${x[0]}</button>`).join('')}</div>` : ''}
+<label for="mini">Was reicht an schlechten Tagen?</label><input type="text" id="mini" maxlength="60" autocomplete="off" placeholder="Zum Beispiel 10 Minuten" value="${esc(form.mini)}">
+<label id="zl">Wie oft im Monat?</label><div class="num" role="group" aria-labelledby="zl"><button type="button" data-z="-1" aria-label="Weniger">−</button><output class="big" id="z">${form.ziel}</output><button type="button" data-z="1" aria-label="Mehr">+</button></div></div>
+${neu ? '' : `<div class="p links" style="padding-top:18px"><a class="lnk" href="#plan-${id}">${planned(h) ? 'Plan ändern' : 'Plan machen'}</a><a class="lnk" href="#werte-${id}">Messwert</a></div>`}<div class="p end" style="padding-block:28px 34px;display:grid;gap:10px"><button class="btn">Speichern${ARROW}</button>${neu ? '' : `<button type="button" class="btn line" data-end="${id}">${h.beendet ? 'Wieder aufnehmen' : 'Vorsatz beenden'}</button><p class="xs mu">${h.beendet ? '' : 'Beenden löscht nichts. Deine Einträge bleiben im Kalender.'}</p>`}<a class="lnk" href="#${habits().length ? 'vorsaetze' : 'heute'}">Abbrechen</a></div></form>`;
+  },
+  sicherung() {
+    if (!bk) prep();
+    const n = habits().length, f = bk.neu, l = lastSave();
+    return `<div class="v"><div class="p top"><h1>Sicherung</h1><p class="mu" style="margin-top:8px">${HOME ? 'Deine Einträge und Fotos aus 2027 liegen nur auf diesem iPhone. Speichere ab und zu eine Datei, zum Beispiel in „Dateien“.' : 'Hier speicherst du alle Einträge, Briefe und Fotos in einer Datei. Damit ziehst du in die App auf deinem Home-Bildschirm um.'}</p>${HOME ? `<p class="s" style="margin-top:12px;font-weight:600">${l ? `Letzte Sicherung: ${D(l).getDate()}. ${MON[D(l).getMonth()]} ${D(l).getFullYear()}` : 'Noch keine Sicherung'}</p>` : ''}
+${n ? `<button class="btn" data-save style="margin-top:22px"${bk.file ? '' : ' disabled'}>${bk.file ? 'Sicherung speichern' : bk.err ? 'Sicherung ist gerade nicht möglich' : 'Wird vorbereitet …'}</button>${bk.err ? `<p class="s mu" style="margin-top:10px">${bk.err}</p>` : ''}<p class="s mu" style="margin-top:10px">Die Datei ist nicht verschlüsselt. Gib sie nicht weiter.</p>` : ''}
+${HOME ? `<h1 style="font-size:24px;margin-top:38px">Sicherung einspielen</h1>${f ? `<p style="margin-top:10px">Vom ${D(f.am).getDate()}. ${MON[D(f.am).getMonth()]} ${D(f.am).getFullYear()}: ${plural(f.v, 'Vorsatz', 'Vorsätze')}, ${plural(f.t, 'Tag', 'Tage')}, ${plural(f.b, 'Brief', 'Briefe')}, ${plural(f.f, 'Fortschrittsfoto', 'Fortschrittsfotos')}.</p>${n ? '<p style="margin-top:8px;font-weight:600">Was jetzt in der App steht, wird ersetzt.</p>' : ''}<div style="display:grid;gap:10px;margin-top:16px"><button class="btn" data-load>Einspielen</button><button class="btn line" data-noload>Abbrechen</button></div>` : `<p class="mu" style="margin-top:8px">Wähle die Datei „zwoelf-briefe-sicherung“.</p><label class="btn line" for="bfile" style="margin-top:16px;cursor:pointer">Datei wählen</label><input type="file" id="bfile" accept=".json,application/json" data-file="1" style="position:absolute;opacity:0;width:1px;height:1px">`}` : ''}</div><div style="height:28px"></div>${nav('heute')}</div>`;
+  },
+  plan(id) {
+    const h = S.vorsaetze?.[id]; if (!h) return V.vorsaetze();
+    pl ??= { id, step: 0, warum: h.warum || '', tage: h.tage || [], zeit: h.zeit ?? null, huerde: h.huerde ?? null, mini: h.mini || '' };
+    const p = pl, i = p.step;
+    return `<div class="v"><div class="p" style="padding-top:20px"><div class="row s mu"><span style="overflow-wrap:anywhere">${esc(h.name)}</span><a class="lnk" style="color:var(--k)" href="#heute">Später</a></div><div class="pr"><i style="width:${(i + 1) / 3 * 100}%"></i></div>
+${i === 0 ? `<h1 id="ql" style="font-size:31px">Warum ist dir das wichtig?</h1><p class="mu" style="margin-top:8px">Diesen Satz zeigt dir die App, wenn es einmal nicht läuft.</p><textarea class="sm" id="warum" aria-labelledby="ql" maxlength="300" placeholder="Zum Beispiel: Ich will an Silvester stolz auf mich sein.">${esc(p.warum)}</textarea>`
+: i === 1 ? `<h1 style="font-size:31px">Wann machst du es?</h1><p class="lab">An diesen Tagen</p>${chips('ptage', WD, (x) => p.tage.includes(x), 'w7')}<p class="s mu" style="margin-top:10px">${p.tage.length ? `Dein Monatsziel ist damit ${perMonth(p.tage)}-mal.` : 'Wähle mindestens einen Tag.'}</p><p class="lab">Zu dieser Zeit</p>${chips('pzeit', ZEIT, (x) => x === p.zeit)}`
+: `<h1 style="font-size:31px">Was kommt dir am ehesten dazwischen?</h1>${chips('phuerde', HUERDE, (x) => x === p.huerde)}<label for="pmini">Was machst du dann?</label><input type="text" id="pmini" maxlength="60" autocomplete="off" placeholder="Zum Beispiel nur 10 Minuten" value="${esc(p.mini)}"><p class="s mu" style="margin-top:10px">Die kleine Version zählt voll.</p>`}</div>
+<div class="p end" style="padding-block:28px 34px;display:grid;gap:10px"><button class="btn" data-pl="1">${i < 2 ? 'Weiter' : 'Plan speichern'}${ARROW}</button>${i ? '<button class="btn line" data-pl="-1">Zurück</button>' : ''}</div></div>`;
+  },
+  brief0() {
+    const b = S.briefe?.[Y + '-00'], hs = active(), l = hs.filter(planned).map(text), no = hs.filter((h) => !planned(h)), put = b?.abgelegt && b.plan?.length, neu = l.length && (!put || !same(b.plan, l));
+    return `<div class="v"><div class="p top"><h1>Brief 0</h1><p class="mu" style="margin-top:6px">${put ? 'Liegt bereit. An Silvester liest du ihn vor allen anderen.' : 'Dein Plan für 2027. An Silvester liest du ihn vor allen anderen.'}</p>${letter0(put ? b.plan : l)}
+${no.length ? `<p class="lab">Noch ohne Plan</p>${no.map((h) => `<a class="li" href="#plan-${h.id}" style="min-height:58px"><span><b>${esc(h.name)}</b></span><span class="s" style="flex:none;font-weight:600">Plan machen</span></a>`).join('')}` : ''}${hs.length ? '' : `<a class="btn" href="#vorsatz-neu" style="margin-top:24px">Ersten Vorsatz festlegen${ARROW}</a>`}</div>
+<div class="p" style="padding-block:28px;display:grid;gap:10px">${neu && put ? '<p class="s mu">Dein Plan hat sich seitdem geändert.</p>' : ''}${neu ? `<button class="btn${put ? ' line' : ''}" data-b0>${put ? 'Brief durch aktuellen Plan ersetzen' : 'Bis Silvester weglegen' + ARROW}</button>` : ''}</div>${nav('briefe')}</div>`;
+  },
+  zurueck(h) {
+    const l = missed(h), a = ATH[nowM()], n = l.length;
+    return `<div class="v dark"><div class="hero mo">${pic(a, 1)}<div class="t row"><span style="overflow-wrap:anywhere">${esc(h.name)}</span>${ZUR}</div></div><div class="p" style="padding-top:22px"><h1 style="font-size:32px">Heute reicht die kleine Version</h1><p style="margin-top:12px;color:#d6d6d6">${n < 4 ? und(l.map((s) => WL[wd(D(s))])) + ' sind ausgefallen.' : `${n} geplante Tage sind ausgefallen.`} Das kommt vor.</p>
+${h.mini ? `<p style="margin-top:18px;font-size:21px;font-weight:700">${esc(h.mini)}</p>` : ''}${h.warum ? `<p style="border-top:1px solid #4a4a4a;margin-top:20px;padding-top:16px;color:#b9b9b9" class="s">Darum machst du es</p><p class="let" style="font-size:19px">${esc(h.warum)}</p>` : ''}</div>
+<div class="p end" style="padding-block:26px 34px;display:grid;gap:10px"><button class="btn inv" data-back="${h.id}">Heute geschafft${ARROW}</button><button class="btn" data-back="" style="border:1px solid #8a8a8a">Zur Übersicht</button></div></div>`;
+  },
+  woche() {
+    const t = today(), pm = weekNow(), rm = add(pm, -7), hs = active(); if (t < FIRST || t > LAST || !hs.length) return V.heute();
+    if (wf?.pm !== pm) wf = { pm, schwer: S.wochen?.[rm]?.schwer ?? null, plan: Object.fromEntries(hs.map((h) => [h.id, days(h, pm) || []])) };
+    const old = add(rm, 6) >= FIRST, wk = Array.from({ length: 7 }, (_, i) => add(rm, i)), f = (s) => `${D(s).getDate()}. ${MON[D(s).getMonth()]}`;
+    let got = 0, soll = 0; const rows = hs.map((h) => { const x = wk.map((s) => done(s, h.id)), p = wk.map((s) => s >= FIRST && s >= (h.planab || LAST) && days(h, s) && due(h, s)), n = x.filter(Boolean).length, z = p.filter(Boolean).length; got += z ? Math.min(n, z) : n; soll += z || n;
+      return `<p class="lab">${esc(h.name)}</p><div class="dy">${wk.map((s, i) => `<div class="${x[i] ? 'x' : p[i] ? 'm' : ''}" aria-label="${WL[i]}, ${x[i] ? 'geschafft' : p[i] ? 'geplant, nicht geschafft' : 'kein Eintrag'}">${WD[i]}<b>${D(s).getDate()}</b></div>`).join('')}</div>`; }).join('');
+    return `<div class="v"><div class="p" style="padding-top:20px"><div class="row s mu"><span>${old ? `${f(rm)} bis ${f(wk[6])}` : 'Dein Start'}</span><a class="lnk" style="color:var(--k)" href="#heute">Später</a></div>
+${old ? `<h1 style="font-size:31px">${got ? (got === soll ? 'Alles geschafft' : `${got} von ${soll} geschafft`) : 'Neue Woche, neuer Anfang'}</h1>${rows}<p class="lab">Wie schwer war es?</p>${chips('wschwer', ['Leicht','Genau richtig','Schwer'], (i) => i === wf.schwer)}${wf.schwer === 2 ? '<p class="s mu" style="margin-top:10px">Nimm dir ruhig einen Tag weniger vor.</p>' : ''}` : ''}
+<h1 style="font-size:24px;margin-top:${old ? 36 : 6}px">Woche ab ${f(pm)}</h1>${hs.map((h) => `<p class="lab">${esc(h.name)}</p>${chips('w' + h.id, WD, (i) => wf.plan[h.id]?.includes(i), 'w7')}`).join('')}<p class="s mu" style="margin-top:12px">Ohne Tag macht ein geplanter Vorsatz diese Woche Pause.</p></div>
+<div class="p end" style="padding-block:28px 34px"><button class="btn" data-week>Woche festlegen${ARROW}</button></div></div>`;
+  },
+  werte(id) {
+    const h = S.vorsaetze?.[id]; if (!h) return V.monat();
+    if (!h.messname || mf?.edit) { mf ??= {}; mf.name ??= h.messname || ''; mf.u ??= Math.max(0, UNIT.indexOf(h.einheit)); mf.b ??= h.besser === 1 ? 1 : 0; const ex = [['Zeit auf 5 km',0,0],['Bankdrücken',2,1],['Körpergewicht',2,0],['Gelesene Bücher',3,1]], fix = vals(h).length;
+      return `<div class="v"><div class="p" style="padding-top:20px"><div class="row s mu"><span style="overflow-wrap:anywhere">${esc(h.name)}</span><a class="lnk" style="color:var(--k)" href="#monat">Abbrechen</a></div><h1 style="font-size:31px;margin-top:8px">Was willst du messen?</h1>${fix ? '' : `<div class="chips">${ex.map((x) => `<button type="button" data-mx='${JSON.stringify(x)}'>${x[0]}</button>`).join('')}</div>`}<label for="mname">Name</label><input type="text" id="mname" maxlength="40" autocomplete="off" placeholder="Zum Beispiel Zeit auf 5 km" value="${esc(mf.name)}">
+${fix ? '' : `<p class="lab">Einheit</p>${chips('mu', ['Minuten','km','kg','Anzahl'], (i) => i === mf.u)}`}<p class="lab">Was ist besser?</p>${chips('mb', ['Weniger','Mehr'], (i) => i === mf.b)}</div><div class="p end" style="padding-block:28px 34px"><button class="btn" data-ms="${id}">Speichern${ARROW}</button></div></div>`; }
+    const t = today(), open = SLOT.map((_, i) => i).filter(slotOpen), v = vals(h);
+    if (mf?.slot == null) { const i = t < FIRST ? 0 : nowM() + 1, c = h.werte?.[Y + '-' + p2(i)]; mf = { slot: i, val: c != null ? show(h, c) : '' }; }
+    const c = h.werte?.[Y + '-' + p2(mf.slot)], first = v[0], d = c != null && first && first[0] !== mf.slot ? c - first[1] : 0, last = v[v.length - 1];
+    return `<div class="v"><div class="p top"><h1 style="font-size:28px">${esc(h.messname)}</h1><div class="row" style="margin-top:18px;align-items:baseline"><span class="big" style="font-size:${c != null && show(h, c).length > 6 ? 40 : 56}px">${c != null ? show(h, c) : 'Offen'}</span><span class="s mu" style="text-align:right">${c != null && unit(h) ? unit(h) + ', ' : ''}${mf.slot ? MON[mf.slot - 1] : 'Startwert'}</span></div>
+<p style="margin-top:8px;font-weight:600">${d ? `${show(h, Math.abs(d))}${unit(h)} ${d < 0 ? 'weniger' : 'mehr'} als ${first[0] ? 'im ' + MON[first[0] - 1] : 'am Start'}${(d > 0) === (h.besser === 1) ? ', gut gemacht' : ''}` : c != null && first[0] !== mf.slot ? 'Genau wie am Anfang' : v.length ? '' : 'Trag deinen ersten Wert ein.'}</p>${curve(h, mf.slot)}
+<div class="chips">${open.map((i) => `<button type="button" data-k="mslot" data-v="${i}" aria-pressed="${i === mf.slot}">${i ? MON[i - 1].slice(0, 3) : 'Start'}</button>`).join('')}</div>
+<label for="mval">${mf.slot ? 'Wert für ' + MON[mf.slot - 1] : 'Dein Startwert'}${h.einheit === 'min' ? ', zum Beispiel 29:20' : h.einheit === 'Anzahl' ? '' : ' in ' + h.einheit}</label><input type="text" id="mval" inputmode="${h.einheit === 'min' ? 'text' : 'decimal'}" maxlength="9" autocomplete="off" value="${esc(mf.val)}"><button class="btn" data-mv="${id}" style="margin-top:10px">Wert speichern</button>
+<button class="lnk s" data-me="1" style="margin-block:10px 20px">Messwert ändern</button></div>${nav('monat')}</div>`;
+  },
+  quartal() {
+    const q = quarter(), hs = active(); if (!q || !hs.length) return V.heute();
+    if (qf?.q !== q) qf = { q, w: {}, t: {} };
+    return `<div class="v"><div class="p" style="padding-top:20px"><div class="row s mu"><span>${MON[q * 3 - 3]} bis ${MON[q * 3 - 1]}</span><a class="lnk" style="color:var(--k)" href="#heute">Später</a></div><h1 style="font-size:31px;margin-top:6px">Passt das noch zu dir?</h1>
+${hs.map((h) => { let n = 0, z = 0; const from = iso(new Date(h.angelegt || 0)); for (let m = q * 3 - 3; m < q * 3; m++) { n += count(m, h.id); if (`${key(m)}-${dim(m)}` >= from || !(h.angelegt < 4e12)) z += goal(h, m); }
+      const w = qf.w[h.id] ?? 0, l = qf.t[h.id] ??= days(h, today()) || []; return `<div style="padding-block:22px 4px"><div class="row" style="align-items:baseline"><b style="font-size:19px;overflow-wrap:anywhere">${esc(h.name)}</b><span style="flex:none;white-space:nowrap">${n} von ${z}</span></div><div class="opt">${['Weiter so','Anpassen','Austauschen'].map((x, i) => `<button type="button" data-k="q${h.id}" data-v="${i}" aria-pressed="${i === w}">${x}</button>`).join('')}</div>${w === 1 ? `<p class="lab">Neue feste Tage</p>${chips('t' + h.id, WD, (i) => l.includes(i), 'w7')}<p class="s mu" style="margin-top:8px">${l.length ? `Das sind ${perMonth(l)}-mal im Monat.` : 'Wähle mindestens einen Tag.'}</p>` : w === 2 ? '<p class="s mu" style="margin-top:8px">Der Vorsatz endet. Deine Einträge bleiben erhalten.</p>' : ''}</div>`; }).join('')}</div>
+<div class="p end" style="padding-block:28px 34px"><button class="btn" data-qs>Für die nächsten drei Monate festlegen</button></div></div>`;
+  },
+  schreiben(mm) {
+    const m = +mm - 1, b = S.briefe?.[key(m)];
+    if (!(m >= 0 && m < 12) || today() < `${key(m)}-01`) return V.briefe();
+    if (!seen.briefe) return `<div class="v"><p class="p top mu">Dein Brief wird geladen …</p>${nav('briefe')}</div>`;
+    if (letter?.m !== m) {
+      letter = { m, stolz: b?.stolz || '', schwer: b?.schwer || '', weiter: b?.weiter || '' }; tab = 0;
+      try { const x = JSON.parse(localStorage.getItem('zb-' + key(m))); if (x) { Object.assign(letter, x); keep(); } } catch {}
+    }
+    const f = ['stolz','schwer','weiter'][tab], hs = inMonth(m).filter((h) => count(m, h.id));
+    return `<div class="v"><div class="p row s mu" style="padding-top:20px"><span>${MON[m]} 2027</span><a class="lnk" style="color:var(--k)" href="#briefe">Später</a></div>
+<div class="p" style="padding-top:10px"><h1 style="font-size:34px" id="q">${['Worauf bist du stolz?','Was war schwer?','Wie geht es weiter?'][tab]}</h1>
+<div class="tabs">${['Stolz','Schwer','Weiter'].map((x, i) => `<button type="button" data-tab="${i}" aria-pressed="${i === tab}">${x}</button>`).join('')}</div>
+<textarea id="txt" aria-labelledby="q" maxlength="20000" placeholder="Schreib einfach los.">${esc(letter[f])}</textarea><p class="xs mu" id="sv" role="status">&nbsp;</p></div>
+<div class="p" style="padding-block:14px 0"><div style="border-top:1px solid var(--g2);padding-top:14px"><b>Dein ${MON[m]}</b><p class="s mu">${hs.length ? hs.map((h) => esc(h.name) + ' ' + count(m, h.id) + '-mal').join(', ') + '. ' : 'Noch keine Einträge. '}Wird automatisch beigelegt.</p><div class="links">${active().filter((h) => h.messname && h.werte?.[key(m)] == null).map((h) => `<a class="lnk s" href="#werte-${h.id}">${esc(h.messname)} eintragen</a>`).join('')}${has(m + 1) ? '' : `<a class="lnk s" href="#foto-${p2(m + 1)}">Foto hinzufügen</a>`}</div></div></div>
+<div class="p end" style="padding-block:24px 34px"><p class="s mu" style="margin-bottom:10px">Nach dem Ablegen bleibt der Brief bis zum 31. Dezember zu.</p><button class="btn" data-put>Brief ablegen${ARROW}</button></div></div>`;
+  },
+  briefe() {
+    const t = today(), n = ATH.filter((_, m) => S.briefe?.[key(m)]?.abgelegt).length, rest = between(t, LAST);
+    return `<div class="v"><div class="p top"><h1>${n ? `${n === 1 ? 'Ein Brief liegt' : n + ' Briefe liegen'} bereit` : 'Zwölf Briefe an dich'}</h1><p class="mu" style="margin-top:6px">${rest > 0 ? `Lesen kannst du sie an Silvester, in ${plural(rest, 'Tag', 'Tagen')}.` : 'Heute darfst du sie lesen.'}</p></div>
+<a class="card" href="#brief0" style="margin-bottom:0"><span><b>Brief 0</b><br><span class="s mu">${S.briefe?.[Y + '-00']?.abgelegt ? 'Dein Plan liegt bereit' : 'Dein Plan für das Jahr'}</span></span><span style="font-weight:600">${S.briefe?.[Y + '-00']?.abgelegt ? 'Ansehen' : 'Schreiben'}</span></a>
+<div class="p g" style="padding-top:14px">${MON.map((x, m) => { const b = S.briefe?.[key(m)], open = t >= `${key(m)}-01`, w = words(b), h = `#schreiben-${p2(m + 1)}`;
+      if (b?.abgelegt) return `<button type="button" class="cell done" data-sealed="${m}">${pic(ATH[m])}<div><b>${x}</b><span class="xs">${plural(w, 'Wort', 'Wörter')}</span></div></button>`;
+      const i = `<span class="big">${m + 1}</span><b>${x}${w ? '<br><span class="xs">Entwurf</span>' : ''}</b>`;
+      return open ? `<a class="cell ${w ? 'dr' : ''} ${m === nowM() ? 'now' : ''}" href="${h}">${i}</a>` : `<div class="cell">${i}</div>`; }).join('')}</div>
+${rest <= 0 ? `<div class="p" style="padding-top:18px"><a class="btn" href="#silvester">Alle Briefe lesen${ARROW}</a></div>` : ''}
+<p class="p" style="padding-block:18px 28px;font-size:15px"><b>Einen Monat verpasst?</b> Du kannst ihn jederzeit nachtragen, auch in einem Satz.</p>${nav('briefe')}</div>`;
+  },
+  silvester() {
+    if (today() < LAST) return V.briefe();
+    const b0 = S.briefe?.[Y + '-00'], lo = b0?.abgelegt && b0.plan?.length ? -1 : 0; read = Math.max(read ?? lo, lo);
+    if (read < 0) return `<div class="v dark"><div class="p row" style="padding-top:20px;font-size:15px"><a href="#briefe" class="lnk">Alle Briefe</a><span>Dein Plan</span></div><div class="p"><div class="yr">${MON.map(() => '<i></i>').join('')}</div><div class="big" style="font-size:150px;line-height:.8;letter-spacing:-.06em;padding-top:34px">0</div><h1 style="font-size:20px;font-weight:600;font-stretch:100%;letter-spacing:0;margin-top:26px">Das hattest du dir vorgenommen</h1>${letter0(b0.plan)}</div><div class="p end" style="padding-block:28px 34px"><button class="btn inv" data-r="1" style="justify-content:center">Januar lesen</button></div></div>`;
+    const m = read, b = S.briefe?.[key(m)], hs = inMonth(m).filter((h) => count(m, h.id));
+    const part = (q, t) => t?.trim() ? `<p class="s" style="margin-top:22px;color:#b9b9b9">${q}</p><p class="let">${esc(t.trim())}</p>` : '';
+    return `<div class="v dark"><div class="p row" style="padding-top:20px;font-size:15px"><a href="#briefe" class="lnk">Alle Briefe</a><span>${m + 1} von 12</span></div><div class="p"><div class="yr">${MON.map((_, i) => `<i class="${i <= m ? 'x' : ''}"></i>`).join('')}</div>
+<div class="big" style="font-size:150px;line-height:.8;letter-spacing:-.06em;padding-top:34px">${m + 1}</div><h1 style="font-size:20px;font-weight:600;font-stretch:100%;letter-spacing:0;margin-top:26px">Dein Brief aus dem ${MON[m]}</h1>
+${words(b) ? part('Worauf warst du stolz?', b.stolz) + part('Was war schwer?', b.schwer) + part('Wie ging es weiter?', b.weiter) : `<p class="let" style="margin-top:16px">In diesem Monat hast du keinen Brief geschrieben. <a href="#schreiben-${p2(m + 1)}">Jetzt nachtragen</a></p>`}
+${has(m + 1) ? `<div class="mem">${shot(m + 1)}</div>` : ''}
+<p style="margin-top:26px;padding-top:14px;border-top:1px solid #4a4a4a;font-size:15px">${hs.map((h) => esc(h.name) + ' ' + count(m, h.id) + '-mal').join(', ') || 'Keine Einträge in diesem Monat'}${habits().filter((h) => h.messname && h.werte?.[key(m)] != null).map((h) => `<br>${esc(h.messname)}: ${show(h, h.werte[key(m)])}${unit(h)}`).join('')}</p></div>
+<div class="p end" style="padding-block:28px 34px;display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" data-r="-1" style="border:1px solid #fff;justify-content:center"${m ? '' : lo < 0 ? '' : ' disabled'}>Zurück</button><button class="btn inv" data-r="1" style="justify-content:center">${m === 11 ? 'Von vorn lesen' : MON[m + 1] + ' lesen'}</button></div></div>`;
+  },
+  foto(mm) {
+    const i = +mm; if (!(i >= 0 && i <= 12) || !slotOpen(i)) return V.fotos();
+    const m = has(i);
+    return `<div class="v"><div class="fig shot">${m ? shot(i) : `<div class="no" style="font-size:16px">Noch kein Foto</div>`}<a class="back" href="#fotos">Alle Fotos</a></div><div class="p" style="padding-top:20px"><h1>${i ? MON[i - 1] : 'Dein Start'}</h1><p class="mu" style="margin-top:8px">${m ? `Gespeichert am ${D(m.datum).getDate()}. ${MON[D(m.datum).getMonth()]} ${D(m.datum).getFullYear()}.` : 'Am besten jedes Mal am gleichen Ort, im gleichen Licht und in der gleichen Haltung.'}</p></div>
+<div class="p end" style="padding-block:24px 34px;display:grid;gap:10px"><label class="btn" for="shot" style="margin:0;cursor:pointer">${m ? 'Foto ersetzen' : 'Foto aufnehmen oder wählen'}${ARROW}</label><input type="file" id="shot" accept="image/*" data-shot="${p2(i)}" style="position:absolute;opacity:0;width:1px;height:1px">${m ? `<button class="btn line" data-del="${p2(i)}">Foto löschen</button>` : ''}<p class="xs mu">Nur in deinem Konto sichtbar. Der Aufnahmeort wird vor dem Speichern entfernt.</p></div></div>`;
+  },
+  fotos() {
+    const l = SLOT.map((_, i) => i).filter(has);
+    if (!pair || !pair.every(has)) pair = l.length > 1 ? [l[0], l[l.length - 1]] : null;
+    return `<div class="v"><div class="p top"><h1>Dein Fortschritt</h1><p class="mu" style="margin-top:6px">${l.length > 1 ? 'Tippe auf ein Foto im Vergleich, um den Monat zu wechseln.' : 'Ein Foto pro Monat. Ab dem zweiten siehst du hier den Vergleich.'}</p></div>
+${pair ? `<div class="p duo">${pair.map((i, n) => `<button type="button" data-pair="${n}" aria-label="${n ? 'Rechtes' : 'Linkes'} Foto wechseln, jetzt ${SLOT[i]}">${shot(i)}<b>${SLOT[i]}</b></button>`).join('')}</div>` : ''}
+<div class="p g" style="padding-block:22px 28px">${SLOT.map((x, i) => has(i) ? `<a class="cell done ft" href="#foto-${p2(i)}" aria-label="Foto ${x}">${shot(i)}<div><b>${x}</b></div></a>` : slotOpen(i) ? `<a class="cell dr" href="#foto-${p2(i)}"><span class="big">+</span><b>${x}</b></a>` : `<div class="cell"><span class="big">${i}</span><b>${x}</b></div>`).join('')}</div>${nav('monat')}</div>`;
+  },
+  vorbilder() {
+    return `<div class="v"><div class="p top"><h1 style="font-size:35px">Deine Vorbilder</h1><p class="mu" style="margin-top:6px">Jeden Monat begleitet dich ein anderes.</p></div>
+<div class="p" style="padding-top:10px">${ATH.map((a, m) => `<a class="li" href="#vorbild-${a.key}">${pic(a)}<span><b>${a.name}</b><span class="xs mu">${a.kurz}</span></span><span class="s" style="flex:none;font-weight:600">${MON[m]}</span></a>`).join('')}</div><p class="p xs mu" style="padding-block:18px 28px">Die Fotos sind zugeschnitten und in Graustufen. Die Quelle steht auf der Seite des Vorbilds. Keine Zusammenarbeit mit den gezeigten Personen.</p>${nav('vorbilder')}</div>`;
+  },
+  vorbild(k) {
+    const m = ATH.findIndex((a) => a.key === k), a = ATH[m]; if (!a) return V.vorbilder();
+    const own = S.vorbilder?.[k]?.foto;
+    return `<div class="v"><div class="fig">${pic(a, 1)}<a class="back" href="#vorbilder">Alle Vorbilder</a></div><div class="p" style="padding-top:20px"><h1 style="font-size:${a.name.length > 20 ? 'min(31px,8.4vw)' : 'min(36px,9.6vw)'}">${a.name}</h1><p class="mu" style="margin-top:6px">${a.sport}, dein Vorbild im ${MON[m]}</p>
+<div class="fact"><div class="big"${a.zahl.length > 4 ? ' style="font-size:31px"' : ''}>${a.zahl}</div><p>${a.text}</p></div><p style="margin-top:14px"><b>Für deinen ${MON[m]}:</b> ${a.idee}</p>
+<p class="xs mu" style="margin-top:10px">${own ? 'Dein eigenes Foto.' : a.src ? `Foto: <a target="_blank" rel="noopener" href="${a.src[1]}">${a.src[0]}</a>.` : a.leer ? 'Hier ist noch kein Foto. Du kannst selbst eins einsetzen, es bleibt auf deinem iPhone.' : ''}</p></div>
+<div class="p end" style="padding-block:20px 34px">${assets ? `<label class="btn line" style="margin:0;cursor:pointer" for="foto">${own || !a.leer ? 'Anderes Foto wählen' : 'Foto einsetzen'}</label><input type="file" id="foto" accept="image/*" data-foto="${k}" style="position:absolute;opacity:0;width:1px;height:1px">${own ? `<button class="lnk" data-unfoto="${k}">${a.leer ? 'Foto entfernen' : 'Wieder das ursprüngliche Foto zeigen'}</button>` : ''}` : ''}</div></div>`;
+  },
+};
+
+// Anzeigen
+const route = () => { const h = location.hash.slice(1) || 'heute', [n, ...r] = h.split('-'); return V[n] ? [n, r.join('-')] : ['heute', '']; };
+let shown = '';
+const pool = new Map(), scroll = {}; // geladene Bilder bleiben erhalten und werden wiederverwendet
+const img = (u) => { let i = pool.get(u); if (!i) { i = new Image(); i.decoding = 'sync'; i.src = u; pool.set(u, i); } return i; };
+const parse = (html) => {
+  const t = document.createElement('template'); t.innerHTML = html;
+  return t.content;
+};
+// Gleicht nur ab, was sich geändert hat. Alles andere auf dem Bildschirm bleibt stehen.
+const attrs = (a, b) => {
+  for (const x of [...a.attributes]) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+  for (const x of b.attributes) if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value);
+};
+const patch = (a, b) => {
+  const x = [...a.childNodes], y = [...b.childNodes];
+  y.forEach((n, i) => {
+    const o = x[i];
+    if (!o) a.append(n);
+    else if (o.nodeName !== n.nodeName || (o.id || '') !== (n.id || '') || (n.nodeName === 'IMG' && o.getAttribute('src') !== n.getAttribute('src'))) o.replaceWith(n);
+    else if (n.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; }
+    else if (n.nodeName === 'TEXTAREA') { attrs(o, n); if (o.value !== n.value) o.value = n.value; }
+    else { attrs(o, n); if (n.nodeName === 'INPUT' && n.type === 'text' && o.value !== n.value) o.value = n.value; patch(o, n); }
+  });
+  x.slice(y.length).forEach((n) => n.remove());
+};
+const wait = (h, t) => `<div class="v dark"><div class="p top"><h1 style="font-size:30px">${h}</h1><p style="margin-top:12px">${t}</p></div></div>`;
+// Das Textfeld wächst mit, damit nur die Seite scrollt
+const fit = () => { const t = $('#txt'); if (t && t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 'px'; };
+const draw = (force) => {
+  const [n, arg] = route(), id = n + '-' + arg;
+  if (!ready) { patch(app, parse(wait('Zwölf Briefe', failed || 'Deine Einträge werden geladen …'))); shown = ''; return; }
+  // Ein offenes Eingabefeld wird durch neue Daten nie verändert.
+  if (!force && id === shown && (n === 'schreiben' || n === 'vorsatz') && ($('#txt') || $('#f'))) return;
+  if (id !== shown) { if (n !== 'vorsatz') form = null; pl = wf = mf = qf = bk = null; if (letter) { flush(); letter = null; } }
+  let html;
+  try { html = V[n](arg); } catch (e) { console.error(e); html = wait('Das hat nicht geklappt', 'Diese Ansicht lässt sich gerade nicht zeigen. Deine Einträge sind gespeichert.') .replace('</p>', '</p><a class="btn inv" href="#heute" style="margin-top:24px">Zu Heute</a>'); }
+  const next = parse(html);
+  if (id === shown) { patch(app, next); fit(); return; }
+  next.querySelectorAll('img').forEach((i) => { const p = img(i.getAttribute('src')); if (!p.isConnected && !next.contains(p)) { attrs(p, i); i.replaceWith(p); } });
+  const back = (n === 'vorbilder' && shown.startsWith('vorbild-')) || (n === 'briefe' && shown.startsWith('schreiben-')) || (n === 'fotos' && shown.startsWith('foto-'));
+  if (shown) scroll[shown] = scrollY;
+  app.replaceChildren(next); shown = id; fit();
+  scrollTo(0, back ? scroll[id] || 0 : 0);
+};
+app.addEventListener('error', (e) => { if (e.target.nodeName === 'IMG') { const u = e.target.getAttribute('src'); bad.add(u); pool.delete(u); draw(); } }, true);
+let raf = 0;
+const later = () => { raf ||= requestAnimationFrame(() => { raf = 0; draw(); }); };
+// Bilder im Hintergrund holen, damit jede Ansicht sofort vollständig erscheint
+const warm = () => { const m = nowM(), one = (l) => { const u = l.shift(); if (!u) return; const i = img(u), f = () => one(l); if (i.complete) f(); else { i.addEventListener('load', f, { once: true }); i.addEventListener('error', f, { once: true }); } };
+  const has1 = (a) => !a.leer && !S.vorbilder?.[a.key]?.foto, l = [...ATH.filter(has1).map((a) => `img/${a.key}-k.webp`), ...ATH.map((_, i) => ATH[(m + i) % 12]).filter(has1).map((a) => `img/${a.key}.webp`)]; one(l); one(l); };
+const go = (h) => { if (location.hash === '#' + h) draw(true); else location.hash = h; };
+addEventListener('hashchange', () => draw());
+let lastDay = today();
+const tickDay = () => { const t = today(); if (t !== lastDay) { if (day === lastDay || lastDay < FIRST) day = null; lastDay = t; month = null; draw(); } };
+setInterval(tickDay, 30000); addEventListener('visibilitychange', () => document.hidden ? flush() : tickDay());
+
+// Brief sichern: sofort auf dem Gerät, nach kurzer Pause dauerhaft
+let timer = 0;
+const note = (t) => { const e = $('#sv'); if (e) e.textContent = t; };
+const body = (l) => ({ stolz: l.stolz, schwer: l.schwer, weiter: l.weiter });
+const push = async (l, extra = {}) => {
+  clearTimeout(timer); timer = 0; const k = key(l.m), b = body(l), raw = JSON.stringify(b);
+  await merge('briefe/' + k, { ...b, geaendert: Date.now(), ...extra });
+  try { if (localStorage.getItem('zb-' + k) === raw) localStorage.removeItem('zb-' + k); } catch {}
+};
+const keep = () => { const l = letter; clearTimeout(timer); timer = setTimeout(() => push(l).then(() => letter === l && note('Gespeichert'), () => letter === l && note('Noch nicht gespeichert. Der Text bleibt auf diesem Gerät.')), 800); };
+const flush = () => { if (timer && letter) push(letter).catch(() => {}); };
+app.addEventListener('input', (e) => {
+  const i = e.target.id; if (i !== 'txt') say('');
+  if (i === 'txt') { fit(); letter[['stolz','schwer','weiter'][tab]] = e.target.value; note('Wird gespeichert …'); try { localStorage.setItem('zb-' + key(letter.m), JSON.stringify(body(letter))); } catch {} keep(); }
+  if (i === 'name' || i === 'mini') form[i] = e.target.value;
+  if (pl && i === 'warum') pl.warum = e.target.value; if (pl && i === 'pmini') pl.mini = e.target.value;
+  if (mf && i === 'mname') mf.name = e.target.value; if (mf && i === 'mval') mf.val = e.target.value;
+});
+app.addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = form, name = f.name.trim(); if (!name) { say('Gib deinem Vorsatz noch einen Namen.'); $('#name').focus(); return; }
+  if (f.busy) return; f.busy = true;
+  const neu = f.id === 'neu', id = neu ? 'v' + Date.now().toString(36) : f.id;
+  try { await merge('vorsaetze/' + id, { name, mini: f.mini.trim(), ...(neu ? { ziel: f.ziel, angelegt: Date.now() } : setAim(S.vorsaetze[id], f.ziel)) }); if (neu && !S.vorsaetze[id]) S.vorsaetze[id] = { name, mini: f.mini.trim(), ziel: f.ziel, angelegt: Date.now() }; go(neu ? 'plan-' + id : 'vorsaetze'); }
+  catch { oops(); } finally { f.busy = false; }
+});
+const decode = async (file) => { try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { const i = new Image(); i.src = URL.createObjectURL(file); try { await i.decode(); } finally { setTimeout(() => URL.revokeObjectURL(i.src), 5000); } return i; } };
+// Neu gezeichnet enthält das Bild keine Angaben zu Ort oder Gerät mehr
+const shrink = async (file, side, bytes) => {
+  const im = await decode(file), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  for (let q = .86, sz = side; ; q > .6 ? q -= .1 : sz = Math.round(sz * .8)) {
+    const f = Math.min(1, sz / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * f); c.height = Math.round(H * f); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', q)); if (!b) throw new Error('Bild'); if (b.size <= bytes) return b;
+  }
+};
+const toData = (b) => new Promise((r, x) => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = x; f.readAsDataURL(b); });
+app.addEventListener('change', async (e) => {
+  const { foto: k, shot: n, file: bf } = e.target.dataset, file = e.target.files?.[0]; if (!file || !(k || n || bf)) return;
+  if (bf) { try { const neu = tidy(JSON.parse(await file.text())); bk = { ...bk, neu }; draw(); } catch { say('Das ist keine Sicherung von Zwölf Briefe.'); } e.target.value = ''; return; }
+  say('Foto wird gespeichert …');
+  try {
+    if (k) { const a = await assets.upload(await shrink(file, HOME ? 1000 : 1200, HOME ? 15e4 : 4e5)); await merge('vorbilder/' + k, { foto: a.id, pos: '' }); }
+    else {
+      const id = Y + '-' + n, d = await toData(await shrink(file, 1280, 175e3)), stand = Date.now();
+      await save('bilder/' + id, (ref) => ref.set({ bild: d })); shots[id] = { v: stand, url: toUrl(d) };
+      await save('fortschritt/' + id, (ref) => ref.set({ datum: today(), stand }));
+    }
+    say('Foto ist gespeichert.');
+  } catch { say('Dieses Foto konnte nicht gespeichert werden. Versuch es bitte noch einmal oder mit einem anderen Bild.'); }
+});
+app.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.day) { day = d.day; draw(); }
+  else if (d.k) { const v = +d.v, k = d.k; say('');
+    if (k === 'ptage') pl.tage = flip(pl.tage, v); else if (k === 'pzeit') pl.zeit = v; else if (k === 'phuerde') pl.huerde = v;
+    else if (k === 'mu') mf.u = v; else if (k === 'mb') mf.b = v; else if (k === 'mslot') { const h = S.vorsaetze[route()[1]], c = h?.werte?.[Y + '-' + p2(v)]; mf = { slot: v, val: c != null ? show(h, c) : '' }; }
+    else if (k === 'wschwer') wf.schwer = v; else if (wf) wf.plan[k.slice(1)] = flip(wf.plan[k.slice(1)] || [], v);
+    else if (qf && k[0] === 't') qf.t[k.slice(1)] = flip(qf.t[k.slice(1)], v); else if (qf) qf.w[k.slice(1)] = v;
+    draw(); }
+  else if (d.pl) { say(''); const p = pl, i = p.step + +d.pl; p.warum = p.warum.trim(); p.mini = p.mini.trim();
+    if (+d.pl > 0 && p.step === 0 && !p.warum) { say('Schreib einen kurzen Satz, warum es dir wichtig ist.'); $('#warum').focus(); return; }
+    if (+d.pl > 0 && p.step === 1 && !p.tage.length) { say('Wähle mindestens einen Tag.'); return; }
+    if (i < 3) { p.step = i; draw(); scrollTo(0, 0); return; }
+    if (p.huerde == null || !p.mini) { say(p.huerde == null ? 'Wähle, was dir am ehesten dazwischenkommt.' : 'Trag noch deine kleine Version ein.'); return; }
+    if (p.busy) return; p.busy = true;
+    try { const h = S.vorsaetze[p.id], x = { warum: p.warum, tage: p.tage, zeit: p.zeit, huerde: p.huerde, mini: p.mini, ...(same(h.tage, p.tage) ? {} : { planab: today(), ...setAim(h, perMonth(p.tage)) }) }; await merge('vorsaetze/' + p.id, x); S.vorsaetze[p.id] = { ...h, ...x }; go('brief0'); } catch { oops(); } finally { p.busy = false; } }
+  else if ('b0' in d) { try { const x = { plan: active().filter(planned).map(text), abgelegt: true, geaendert: Date.now() }; await merge('briefe/' + Y + '-00', x); say('Brief 0 liegt bereit.'); } catch { oops(); } }
+  else if ('back' in d) { const t = today(); skipDay = t; try { localStorage.setItem('zb-weiter', t); } catch {}
+    if (!d.back) { draw(); scrollTo(0, 0); return; }
+    const o = t + '|' + d.back; over[o] = true; draw(); scrollTo(0, 0);
+    try { await merge('tage/' + t, { done: { [d.back]: true } }); S.tage[t] = { ...S.tage[t], done: { ...S.tage[t]?.done, [d.back]: true } }; copy(); say('Du bist wieder da.'); } catch { oops(); } delete over[o]; draw(); }
+  else if ('week' in d) { const w = wf; if (w.busy) return; w.busy = true;
+    try { if (w.schwer != null) await merge('wochen/' + add(w.pm, -7), { schwer: w.schwer }); const plan = Object.fromEntries(Object.entries(w.plan).filter(([id, l]) => l.length || S.vorsaetze[id]?.tage?.length)); await merge('wochen/' + w.pm, { plan, am: today() }); S.wochen[w.pm] = { ...S.wochen[w.pm], plan, am: today() };
+      for (const id of Object.keys(plan)) if (!S.vorsaetze[id].planab) await merge('vorsaetze/' + id, { planab: today() }); go('heute'); say('Deine Woche steht.'); } catch { oops(); } finally { w.busy = false; } }
+  else if (d.mx) { const [n, u, z] = JSON.parse(d.mx); Object.assign(mf, { name: n, u, b: z }); draw(); }
+  else if (d.ms) { const name = mf.name.trim(); if (!name) { say('Gib dem Messwert noch einen Namen.'); $('#mname').focus(); return; }
+    try { const x = { messname: name, einheit: UNIT[mf.u], besser: mf.b }; await merge('vorsaetze/' + d.ms, x); S.vorsaetze[d.ms] = { ...S.vorsaetze[d.ms], ...x }; mf = null; draw(); scrollTo(0, 0); } catch { oops(); } }
+  else if (d.me) { mf = { edit: true }; draw(); scrollTo(0, 0); }
+  else if (d.mv) { const h = S.vorsaetze[d.mv], k = Y + '-' + p2(mf.slot), v = read1(h, mf.val); if (Number.isNaN(v)) { say(h.einheit === 'min' ? 'Schreib die Zeit so: 29:20' : 'Schreib bitte nur eine Zahl.'); $('#mval').focus(); return; }
+    try { const werte = { ...h.werte, [k]: v }; await merge('vorsaetze/' + d.mv, { werte }); S.vorsaetze[d.mv] = { ...S.vorsaetze[d.mv], werte }; draw(); say('Wert ist gespeichert.'); } catch { oops(); } }
+  else if ('browser' in d) { skipInstall = true; draw(); }
+  else if ('save' in d) { const name = `zwoelf-briefe-sicherung-${today()}.json`, blob = bk.file;
+    try {
+      if (!HOME) { const dl = await window.claude.use('downloads'); if (!dl) { say('Speichern geht hier nicht. Öffne die App direkt in Claude.'); return; } await dl.save({ filename: name, data: blob }); }
+      else { const f = new File([blob], name, { type: 'application/json' }); if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 60000); } }
+      saved(); draw(); say('Sicherung ist gespeichert.');
+    } catch (e) { if (e?.name !== 'AbortError' && e?.code !== 'declined') say('Die Sicherung konnte nicht gespeichert werden. Versuch es bitte noch einmal.'); } }
+  else if ('noload' in d) { bk = { ...bk, neu: null }; draw(); }
+  else if ('load' in d) { const f = bk.neu; if (f.busy) return; f.busy = true;
+    try { await db.replaceAll(f.docs); for (const k of Object.keys(shots)) delete shots[k]; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^zb-2027-/.test(k)) localStorage.removeItem(k); } saved(); day = month = read = null; go('heute'); say('Alles ist da.'); setTimeout(warm, 300); } catch { f.busy = false; say('Die Sicherung ließ sich nicht einspielen. Deine bisherigen Einträge sind unverändert.'); } }
+  else if ('qs' in d) { const f = qf; if (f.busy) return; const ids = active().map((h) => h.id); if (ids.some((id) => f.w[id] === 1 && !f.t[id].length)) { say('Wähle mindestens einen neuen Tag.'); return; } f.busy = true;
+    try { for (const id of ids) { const h = S.vorsaetze[id]; if (f.w[id] === 1) { const next = { ...h.ziele, [key(Math.min(f.q * 3, 11))]: perMonth(f.t[id]) }; await merge('vorsaetze/' + id, { tage: f.t[id], planab: today(), ziele: next }); } else if (f.w[id] === 2) await merge('vorsaetze/' + id, { beendet: true }); }
+      await merge('quartale/' + Y + '-' + f.q, { wahl: Object.fromEntries(ids.map((id) => [id, ['bleibt','angepasst','ausgetauscht'][f.w[id] ?? 0]])), am: today() });
+      const neu = Object.values(f.w).includes(2); go(neu ? 'vorsatz-neu' : 'heute'); say(neu ? 'Was nimmst du dir stattdessen vor?' : 'Deine nächsten drei Monate stehen.'); } catch { oops(); } finally { f.busy = false; } }
+  else if (d.goto) { day = d.goto; go('heute'); }
+  else if (d.m) { month += +d.m; draw(); }
+  else if (d.r) { read += +d.r; if (read > 11) read = null; draw(); scrollTo(0, 0); }
+  else if (d.tick) { const o = day + '|' + d.tick, v = !done(day, d.tick), n = over[o + '#'] = (over[o + '#'] || 0) + 1; over[o] = v; const at = day; draw();
+    try { await merge('tage/' + at, { done: { [d.tick]: v } }); (S.tage[at] ??= { done: {} }); S.tage[at] = { ...S.tage[at], done: { ...S.tage[at].done, [d.tick]: v } }; copy(); } catch { oops(); }
+    if (over[o + '#'] === n) { delete over[o]; delete over[o + '#']; draw(); } }
+  else if (d.chip) { const [n, mi, z] = JSON.parse(d.chip); Object.assign(form, { name: n, mini: mi, ziel: z }); draw(true); }
+  else if (d.z) { form.ziel = Math.min(31, Math.max(1, form.ziel + +d.z)); $('#z').textContent = form.ziel; }
+  else if (d.end) { try { await merge('vorsaetze/' + d.end, { beendet: !S.vorsaetze[d.end].beendet }); go('vorsaetze'); } catch { oops(); } }
+  else if (d.pair) { const l = SLOT.map((_, i) => i).filter(has), n = +d.pair; pair[n] = l[(l.indexOf(pair[n]) + 1) % l.length]; draw(); }
+  else if (d.del) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? Noch einmal tippen'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Foto löschen'; } }, 5000); return; }
+    const id = Y + '-' + d.del; try { await save('fortschritt/' + id, (ref) => ref.delete()); await save('bilder/' + id, (ref) => ref.delete()); delete shots[id]; say('Foto ist gelöscht.'); } catch { oops(); } }
+  else if (d.tab) { tab = +d.tab; draw(true); }
+  else if (d.unfoto) { try { await merge('vorbilder/' + d.unfoto, { foto: '' }); } catch { oops(); } }
+  else if ('put' in d) { const l = letter; if (!words(l)) { say('Schreib erst einen Satz, dann kannst du den Brief ablegen.'); return; }
+    try { await push(l, { abgelegt: true }); go('briefe'); say(`Dein ${MON[l.m]}brief liegt bereit.`); } catch { oops(); } }
+  else if (d.sealed) { if (today() >= LAST) { read = +d.sealed; go('silvester'); return; }
+    if (b.dataset.sure) { try { await merge('briefe/' + key(+d.sealed), { abgelegt: false }); go('schreiben-' + p2(+d.sealed + 1)); say(''); } catch { oops(); } }
+    else { b.dataset.sure = 1; say(`Der ${MON[+d.sealed]}brief ist bis Silvester zu. Tippe noch einmal, wenn du etwas ändern willst.`); setTimeout(() => delete b.dataset.sure, 5000); } }
+});
+
+// Verbinden
+// Der letzte Stand liegt auf dem Gerät und ist beim Öffnen sofort da. Maßgeblich bleibt die Datenbank.
+const COPY = 'zb-stand';
+let ct = 0;
+const copy = () => { if (HOME) return; clearTimeout(ct); ct = setTimeout(() => { try { localStorage.setItem(COPY, JSON.stringify(S)); } catch {} }, 600); };
+const same = (a, b) => a && JSON.stringify(a) === JSON.stringify(b);
+const boot = async (hot) => {
+  if (hot?.form) form = hot.form;
+  try { const x = JSON.parse(localStorage.getItem(COPY)); if (x?.vorsaetze && Object.keys(x.vorsaetze).length && x.tage && x.briefe && x.vorbilder) { Object.assign(S, x); ready = true; } } catch {}
+  draw(); if (ready) setTimeout(warm, 300);
+  const all = () => Object.keys(seen).length === Object.keys(S).length;
+  const late = setTimeout(() => { if (all()) return; if (ready) say('Gerade keine Verbindung. Du siehst den letzten Stand.'); else { failed = 'Deine Einträge sind gerade nicht erreichbar. Prüf deine Internetverbindung, die App versucht es weiter.'; draw(); } }, 10000);
+  db = await host()?.use('db');
+  if (!db) { clearTimeout(late); no(Object.assign(new Error('db'), { code: 'not_granted' })); ready = false; failed = HOME ? 'Dieses Gerät lässt die App gerade nichts speichern. Schließ sie und öffne sie noch einmal, aber nicht im privaten Modus.' : 'Hier kann die App nichts speichern. Öffne sie in Claude und melde dich mit deinem Konto an.'; draw(); return; }
+  ok();
+  host().use('assets').then((a) => { assets = a; if (ready) later(); });
+  for (const c of Object.keys(S)) db.collection(c).onSnapshot((q) => {
+    if (q.metadata.fromCache && !seen[c]) return;
+    const x = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])), neu = !seen[c] || !same(S[c], x);
+    S[c] = x; seen[c] = 1;
+    if (!ready && all()) { ready = true; setTimeout(warm, 300); }
+    if (all()) { clearTimeout(late); copy(); }
+    if (ready && neu) later();
+  }, (e) => { clearTimeout(late); if (ready) say('Die Verbindung ist unterbrochen. Öffne die App neu, bevor du weitermachst.'); else { failed = 'Deine Einträge konnten nicht geladen werden. Öffne die App bitte noch einmal.'; draw(); } });
+};
+const host = () => HOME ? lokal : window.claude;
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ form }));
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+if (HOME && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
