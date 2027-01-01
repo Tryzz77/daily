@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Zwölf Briefe 2027</title>
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SpnD4X93ND+9ykdCthh3QViOdJJmtoqZTvxhGEyLK4k='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OvH7Xa5SLlxdWC6xfTOl6b4jgBvb6RAhBcMcsMYNj8o='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0b0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -74,6 +74,7 @@ nav a[aria-current]{color:var(--k);font-weight:700}nav a[aria-current] span{bord
 textarea{display:block;width:100%;min-height:240px;margin-top:20px;padding:0;border:0;background:none;font-size:19px;line-height:1.55;resize:none;outline-offset:8px}textarea:focus-visible{outline:1px solid var(--g3)}
 textarea::placeholder,input::placeholder{color:#767676}
 label{display:block;margin-top:22px;font-weight:700}
+input[type=text],select{-webkit-appearance:none;appearance:none}select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 40px 0 14px;border:1px solid var(--k);border-radius:0;color:var(--k);font:inherit;font-size:17px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%230b0b0b' stroke-width='2'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
 input[type=text]{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 14px;border:1px solid var(--k);background:#fff;font-size:17px}
 .num{display:flex;align-items:center;gap:18px;margin-top:8px}.num button{width:52px;height:52px;border:1px solid var(--k);background:#fff;font-size:24px}
 .num output{font-size:44px;min-width:64px;text-align:center}
@@ -106,7 +107,17 @@ textarea.sm{min-height:120px;padding:12px 14px;border:1px solid var(--k);font-si
 main:not(:has(nav))~#msg{bottom:auto;top:14px}
 .daily{position:relative;flex:none;padding:0 15px;text-decoration:none;font-weight:600;font-size:15px;display:flex;align-items:center;min-height:44px;margin-block:-12px}.daily::after{content:"";position:absolute;inset:6px 0;border:1px solid rgba(255,255,255,.6);border-radius:99px}.daily:active{opacity:.6}
 
-:root{--st:env(safe-area-inset-top,0px)}body::before{content:"";position:fixed;z-index:6;inset:0 0 auto;height:var(--st);background:#0b0b0b}main{padding-top:var(--st)}.v{min-height:calc(100dvh - var(--st))}main:not(:has(nav))~#msg{top:calc(14px + var(--st))}
+/* iOS legt über den oberen Rand einen weichen Verlauf in der Farbe von html/body, etwas höher als die Statusleiste.
+   Deshalb sind beide schwarz, und der Abstand ist größer. Fotos laufen bis ganz nach oben, sonst liegt dort eine ruhige schwarze Fläche. */
+/* iOS legt über den oberen Rand einen weichen Verlauf in der Farbe von html/body, etwas höher als die Statusleiste.
+   Deshalb sind beide schwarz, und der Abstand ist größer. Fotos laufen bis ganz nach oben, sonst liegt dort eine ruhige schwarze Fläche. */
+:root{--st:calc(env(safe-area-inset-top,0px)*1.35)}html,body{background:#0b0b0b!important}
+@media(display-mode:standalone){html{min-height:100vh;min-height:100lvh}}
+body::before{content:"";position:fixed;z-index:6;inset:0 0 auto;height:var(--st);background:#0b0b0b}main{padding-top:var(--st)}.v{min-height:calc(100dvh - var(--st))}main:not(:has(nav))~#msg{top:calc(14px + var(--st))}
+.hero,.fig,.voll{z-index:7;margin-top:calc(-1*var(--st))}.voll{min-height:100dvh}.voll>.row{padding-top:calc(14px + var(--st))!important}
+.hero{height:calc(316px + var(--st))}.mo{height:calc(290px + var(--st))}.hero .ph,.hero .no{inset:0;height:100%}.hero .t{top:calc(8px + var(--st))}
+.hero::after{inset:0;background:linear-gradient(to bottom,rgba(11,11,11,.82),rgba(11,11,11,.6) calc(var(--st) + 30px),rgba(11,11,11,0) calc(var(--st) + 120px)),linear-gradient(to bottom,rgba(11,11,11,0) 45%,rgba(11,11,11,.94) 100%)}
+.fig{height:calc(min(110vw,410px) + var(--st))}.fig.shot{height:calc(min(125vw,500px) + var(--st));padding-top:var(--st)}.fig:not(.shot)::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--st) + 40px);background:linear-gradient(rgba(11,11,11,.7),rgba(11,11,11,0))}.back{top:calc(12px + var(--st))}
 .st{margin:18px 0 0;padding:0;list-style:none}.st li{padding:14px 0;border-top:1px solid #4a4a4a;font-size:17px}
 #msg:empty{display:none}
 :focus-visible{outline:3px solid var(--g3);outline-offset:2px}
@@ -179,9 +190,9 @@ const lokal = (() => {
   return { use: async (n) => n === 'db' ? ready : n === 'assets' ? { upload: async (b) => ({ id: await toData(b) }) } : null };
 })();
 
-const S = { vorsaetze: null, tage: null, briefe: null, vorbilder: null, fortschritt: null, wochen: null, quartale: null };
+const S = { vorsaetze: null, tage: null, briefe: null, vorbilder: null, fortschritt: null, wochen: null, quartale: null, ziele: null };
 const over = {}, queue = {};
-let day = null, month = null, tab = 0, read = null, form = null, pl = null, wf = null, mf = null, qf = null, bk = null, letter = null;
+let day = null, month = null, tab = 0, read = null, form = null, pl = null, wf = null, mf = null, qf = null, bk = null, zf = null, letter = null;
 const say = (t) => { $('#msg').textContent = t; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 5000); };
 let ok, no; const conn = new Promise((a, b) => { ok = a; no = b; }); conn.catch(() => {});
 const seen = {};
@@ -214,6 +225,13 @@ const und = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const ZEIT = ['Morgens','Mittags','Nach der Arbeit','Abends'], HUERDE = ['Müde','Keine Zeit','Keine Lust','Schlechtes Wetter'], HT = ['ich müde bin','ich keine Zeit habe','ich keine Lust habe','das Wetter schlecht ist'];
 const chips = (k, l, on, c = '') => `<div class="chips ${c}">${l.map((x, i) => `<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${!!on(i)}">${x}</button>`).join('')}</div>`;
+// Ziele: etwas, das man einmal erreicht. Nicht zu verwechseln mit vorsaetze.ziele, den Monatszielen eines Vorsatzes.
+const goals = () => Object.entries(S.ziele || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.bis || '9') < (b.bis || '9') ? -1 : (a.bis || '9') > (b.bis || '9') ? 1 : (a.angelegt || 0) - (b.angelegt || 0));
+const dat = (x) => `${D(x).getDate()}. ${MON[D(x).getMonth()]}${D(x).getFullYear() === Y ? '' : ' ' + D(x).getFullYear()}`;
+const by = (z) => z.bis ? 'bis ' + (z.bis === LAST ? 'Silvester' : 'Ende ' + MON[+z.bis.slice(5, 7) - 1]) : 'Ohne Datum';
+const reached = (m) => goals().filter((z) => z.erreicht && (z.erreicht.slice(0, 7) === key(m) || (!m && z.erreicht < FIRST)));
+const since = (z, id) => Object.keys(S.tage || {}).filter((t) => t >= (z.ab || FIRST) && (!z.erreicht || t <= z.erreicht) && done(t, id)).length;
+const goalRow = (z) => `<a class="li" href="#ziel-${z.id}" style="min-height:60px"><span><b>${esc(z.name)}</b><span class="s mu">${z.erreicht ? 'Erreicht am ' + dat(z.erreicht) : by(z)}</span></span><span class="s" style="flex:none;font-weight:600">Ansehen</span></a>`;
 const flip = (l, v) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]).sort();
 const perMonth = (l) => Math.floor(l.length * 52 / 12);
 // Der Text eines Plans, wie er in Brief 0 steht
@@ -291,6 +309,7 @@ const tidy = (raw) => {
       if (d.warum) v.warum = str(d.warum); if (Array.isArray(d.tage)) v.tage = wk(d.tage); if (DAY.test(d.planab)) v.planab = d.planab; if (d.ziele) v.ziele = map(d.ziele, MO, (n) => Number.isInteger(n) && num(n, 1, 31));
       for (const k of ['zeit', 'huerde']) if ([0, 1, 2, 3].includes(d[k])) v[k] = d[k];
       if (d.messname && UNIT.includes(d.einheit)) Object.assign(v, { messname: str(d.messname, 40), einheit: d.einheit, besser: d.besser === 1 ? 1 : 0, werte: map(d.werte, MO, (n) => num(n, 0, 1e7)) }); }
+    else if (c === 'ziele' && str(d.name)) v = { name: str(d.name, 60), bis: DAY.test(d.bis) ? d.bis : '', merk: str(d.merk, 120), mit: (Array.isArray(d.mit) ? d.mit : []).filter((k) => typeof k === 'string' && ID.test(k)), erreicht: DAY.test(d.erreicht) ? d.erreicht : '', ab: DAY.test(d.ab) ? d.ab : '', angelegt: num(d.angelegt, 0, 1e16) ? d.angelegt : 0 };
     else if (c === 'tage' && DAY.test(id)) v = { done: Object.fromEntries(obj(d.done).filter(([k]) => ID.test(k)).map(([k, b]) => [k, !!b])) };
     else if (c === 'briefe' && MO.test(id)) { v = { stolz: str(d.stolz, 20000), schwer: str(d.schwer, 20000), weiter: str(d.weiter, 20000), abgelegt: !!d.abgelegt, geaendert: num(d.geaendert, 0, 1e16) ? d.geaendert : 0 }; if (Array.isArray(d.plan)) v.plan = d.plan.map((q) => ({ name: str(q?.name, 60), zeilen: (Array.isArray(q?.zeilen) ? q.zeilen : []).map((z) => str(z, 400)) })); }
     else if (c === 'vorbilder' && (d.foto === '' || DAT.test(d.foto))) v = { foto: d.foto, pos: /^\d+% \d+%$/.test(d.pos) ? d.pos : '' };
@@ -301,7 +320,7 @@ const tidy = (raw) => {
     if (v) out[c + '/' + id] = v; }
   for (const p of Object.keys(out)) if (p.startsWith('fortschritt/') && !out[p.replace('fortschritt', 'bilder')]) delete out[p];
   const n = (c) => Object.keys(out).filter((p) => p.startsWith(c + '/')).length; if (!n('vorsaetze')) throw new Error('leer');
-  return { docs: out, am: raw.am, v: n('vorsaetze'), t: n('tage'), b: Object.entries(out).filter(([p, d]) => p.startsWith('briefe/') && (d.plan || words(d))).length, f: n('bilder') };
+  return { docs: out, am: raw.am, v: n('vorsaetze'), t: n('tage'), b: Object.entries(out).filter(([p, d]) => p.startsWith('briefe/') && (d.plan || words(d))).length, f: n('bilder'), z: n('ziele') };
 };
 let pair = null, skipDay = null;
 const skipped = () => { if (skipDay == null) try { skipDay = localStorage.getItem('zb-weiter') || ''; } catch { skipDay = ''; } return skipDay; };
@@ -309,7 +328,7 @@ const V = {
   start() {
     if (DAILY && !installed() && !skipInstall) return `<div class="v dark"><div class="p" style="padding-top:44px"><h1>Öffne Daily auf dem Home-Bildschirm</h1><p style="margin-top:14px;color:#d6d6d6">Dort tippst du oben auf 2027. Der Browser hier hat einen eigenen Speicher, Einträge von hier siehst du in der App nicht.</p></div><div class="p end" style="padding-block:28px 34px"><button class="lnk" data-browser>Trotzdem im Browser nutzen</button></div></div>`;
     if (HOME && !installed() && !skipInstall) return `<div class="v dark"><div class="p" style="padding-top:44px"><h1>Erst auf den Home-Bildschirm</h1><p style="margin-top:14px;color:#d6d6d6">Dort startet Zwölf Briefe wie eine App, auch ohne Internet. Deine Einträge machst du danach in der App, nicht hier im Browser.</p><ol class="st"><li>Tippe unten auf <b>Teilen</b>. Siehst du es nicht, tippe zuerst auf die drei Punkte.</li><li>Wähle <b>Zum Home-Bildschirm</b>.</li><li>Tippe auf <b>Hinzufügen</b> und öffne die App dort.</li></ol></div><div class="p end" style="padding-block:28px 34px"><button class="lnk" data-browser>Trotzdem im Browser nutzen</button></div></div>`;
-    return `<div class="v dark"><img class="ph" src="img/goggins-start.webp" alt="David Goggins kühlt sich beim Badwater Ultramarathon mit Wasser" style="position:absolute;inset:0;width:100%;height:100%;object-position:54% 0"><div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 32%,rgba(0,0,0,.62) 62%,rgba(0,0,0,.92))"></div>
+    return `<div class="v dark voll"><img class="ph" src="img/goggins-start.webp" alt="David Goggins kühlt sich beim Badwater Ultramarathon mit Wasser" style="position:absolute;inset:0;width:100%;height:100%;object-position:54% 0"><div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 32%,rgba(0,0,0,.62) 62%,rgba(0,0,0,.92))"></div>
 <div class="row p" style="position:relative;padding-top:24px;font-weight:600"><span>Zwölf Briefe</span>${ZUR || '<span>2027</span>'}</div>
 <div class="p end" style="position:relative;padding-bottom:34px"><h1 style="font-size:42px">Jeden Monat ein Brief an dich</h1><p style="margin:14px 0 24px;font-size:17px">Halte fest, was du geschafft hast. An Silvester 2027 liest du alle zwölf.</p><a class="btn inv" href="#vorsatz-neu">Ersten Vorsatz festlegen${ARROW}</a>${HOME ? `<a class="lnk" href="#sicherung" style="margin-top:10px">Ich habe eine Sicherung</a>` : ''}</div></div>`;
   },
@@ -333,7 +352,8 @@ const V = {
 <div class="b"><h1 style="font-size:34px">${head}</h1>${DAILY ? `<div class="row" style="margin-top:12px;font-weight:600;font-size:15px"><div class="bar" style="margin:0;flex:1"><i style="transform:scaleX(${all ? sum / all : 0})"></i></div><span style="flex:none">${sum} von ${all}</span></div>` : `<div class="bar"><i style="transform:scaleX(${all ? sum / all : 0})"></i></div>`}</div></div>
 <div class="wk">${week}</div>
 <div class="p">${on.map(row).join('')}${rest.length ? `<p class="s mu" style="margin-top:18px">${day === t ? 'Heute' : 'An diesem Tag'} nicht geplant</p>${rest.map(row).join('')}` : ''}
-<div class="links" style="margin-top:6px"><a class="lnk" href="#vorsaetze">Vorsätze bearbeiten</a>${pre || t > LAST || !hs.length ? '' : '<a class="lnk" href="#woche">Woche planen</a>'}<a class="lnk" href="#sicherung">Sicherung</a></div></div>
+${goals().length ? `<h1 style="font-size:20px;margin:30px 0 4px">Deine Ziele</h1>${goals().filter((z) => !z.erreicht).slice(0, 3).map(goalRow).join('') || '<p class="s mu">Alle erreicht. Zeit für ein neues?</p>'}` : ''}
+<div class="links" style="margin-top:6px"><a class="lnk" href="#${goals().length ? 'ziele' : 'ziel-neu'}">${goals().length ? 'Alle Ziele' : 'Ziel eintragen'}</a><a class="lnk" href="#vorsaetze">Vorsätze bearbeiten</a>${pre || t > LAST || !hs.length ? '' : '<a class="lnk" href="#woche">Woche planen</a>'}<a class="lnk" href="#sicherung">Sicherung</a></div></div>
 ${c ? `<a class="card" href="#${c[0]}" style="margin-bottom:0;background:var(--k);color:#fff"><span><b>${c[1]}</b><br><span class="s" style="color:#d6d6d6">${c[2]}</span></span><span style="font-weight:600">${c[3]}</span></a>` : ''}
 ${pre ? `<p class="p mu" style="margin:12px 0 24px">Ab dem 1. Januar hakst du hier jeden Tag ab.</p>` : `<a class="card" href="#schreiben-${p2(m + 1)}"><span><b>${MON[m]}brief</b><br><span class="s mu">${b?.abgelegt ? 'Liegt bereit bis Silvester' : left ? `Noch ${plural(left, 'Tag', 'Tage')} in diesem Monat` : 'Heute ist der letzte Tag'}</span></span><span style="font-weight:600">${b?.abgelegt ? plural(words(b), 'Wort', 'Wörter') : words(b) ? 'Weiter' : 'Notiz'}</span></a>`}
 ${nav('heute')}</div>`;
@@ -368,12 +388,33 @@ ${neu ? `<div class="chips">${[['Laufen','10 Minuten reichen',12],['Krafttrainin
 <label id="zl">Wie oft im Monat?</label><div class="num" role="group" aria-labelledby="zl"><button type="button" data-z="-1" aria-label="Weniger">−</button><output class="big" id="z">${form.ziel}</output><button type="button" data-z="1" aria-label="Mehr">+</button></div></div>
 ${neu ? '' : `<div class="p links" style="padding-top:18px"><a class="lnk" href="#plan-${id}">${planned(h) ? 'Plan ändern' : 'Plan machen'}</a><a class="lnk" href="#werte-${id}">Messwert</a></div>`}<div class="p end" style="padding-block:28px 34px;display:grid;gap:10px"><button class="btn">Speichern${ARROW}</button>${neu ? '' : `<button type="button" class="btn line" data-end="${id}">${h.beendet ? 'Wieder aufnehmen' : 'Vorsatz beenden'}</button><p class="xs mu">${h.beendet ? '' : 'Beenden löscht nichts. Deine Einträge bleiben im Kalender.'}</p>`}<a class="lnk" href="#${habits().length ? 'vorsaetze' : 'heute'}">Abbrechen</a></div></form>`;
   },
+  ziele() {
+    const o = goals().filter((z) => !z.erreicht), e = goals().filter((z) => z.erreicht).sort((a, b) => a.erreicht < b.erreicht ? 1 : -1);
+    return `<div class="v"><div class="p top"><h1>Deine Ziele</h1><p class="mu" style="margin-top:6px">${o.length || e.length ? `${e.length} von ${o.length + e.length} erreicht.` : 'Was willst du 2027 erreichen?'}</p></div><div class="p" style="padding-block:14px 28px">${o.map(goalRow).join('')}<a class="btn" href="#ziel-neu" style="margin-top:24px">Ziel eintragen${ARROW}</a>${e.length ? `<p class="lab" style="margin-top:34px">Erreicht</p>${e.map(goalRow).join('')}` : ''}</div>${nav('heute')}</div>`;
+  },
+  ziel(id) {
+    const neu = id === 'neu', z = S.ziele?.[id]; if (!neu && !z) return V.ziele();
+    if (!neu && !zf?.edit) { const hs = habits().filter((h) => z.mit?.includes(h.id) && (!z.erreicht || since(z, h.id))), t = today(), left = z.bis ? between(t, z.bis) : null, a = ATH[nowM()], ph = [0, ...MON.map((_, i) => i + 1)].filter(has);
+      if (z.erreicht) return `<div class="v dark"><div class="hero mo">${pic(ATH[D(z.erreicht).getFullYear() === Y ? D(z.erreicht).getMonth() : 0], 1)}<div class="t row"><a href="#ziele">Alle Ziele</a></div></div><div class="p" style="padding-top:22px"><p style="color:#b9b9b9">Erreicht am ${dat(z.erreicht)}</p><h1 style="margin-top:8px;overflow-wrap:anywhere">${esc(z.name)}</h1>${hs.length ? `<p class="let" style="margin-top:18px;font-size:19px">Dafür hast du ${esc(und(hs.map((h) => `${since(z, h.id)}-mal ${h.name}`)))} geschafft.</p>` : ''}</div><div class="p end" style="padding-block:26px 34px;display:grid;gap:10px"><a class="btn inv" href="#ziel-neu">Nächstes Ziel eintragen${ARROW}</a><button class="btn" data-zu="${id}" style="border:1px solid #8a8a8a">Doch noch nicht erreicht</button></div></div>`;
+      return `<div class="v"><div class="p top"><a class="lnk s" href="#ziele" style="margin-top:-22px">Alle Ziele</a><h1 style="overflow-wrap:anywhere">${esc(z.name)}</h1><p class="mu" style="margin-top:8px">${left == null ? 'Ohne festes Datum.' : left < 0 ? 'Die Zeit ist um. Nimm dir ruhig mehr davon.' : left === 0 ? 'Heute ist der letzte Tag.' : `Noch ${plural(left, 'Tag', 'Tage')}, ${by(z)}.`}</p>
+${z.merk ? `<p class="lab">Geschafft ist es, wenn</p><p style="font-size:19px;margin-top:4px;overflow-wrap:anywhere">${esc(z.merk)}</p>` : ''}
+${hs.length ? `<p class="lab">Das bringt dich hin</p>${hs.map((h) => `<div class="row" style="padding:12px 0;border-bottom:1px solid var(--g2)"><span style="overflow-wrap:anywhere">${esc(h.name)}</span><b style="flex:none">${since(z, h.id)}-mal</b></div>`).join('')}<p class="xs mu" style="margin-top:8px">Gezählt seit ${dat(z.ab && z.ab > FIRST ? z.ab : FIRST)}.</p>` : ''}
+<a class="lnk s" href="#fotos" style="margin-top:12px">${ph.length > 1 ? 'Fortschrittsfotos vergleichen' : 'Fortschrittsfotos'}</a></div>
+<div class="p" style="padding-block:28px;display:grid;gap:10px;margin-top:auto"><button class="btn" data-zr="${id}">Ziel erreicht${ARROW}</button><button class="btn line" data-ze="1">Ziel ändern</button></div>${nav('heute')}</div>`; }
+    zf ??= { name: '', bis: LAST, merk: '', mit: [] }; const hs = habits().filter((h) => !h.beendet || zf.mit.includes(h.id));
+    return `<div class="v"><div class="p top"><h1>${neu ? 'Neues Ziel' : 'Ziel ändern'}</h1><label for="zname">Was willst du erreichen?</label><input type="text" id="zname" maxlength="60" autocomplete="off" placeholder="Zum Beispiel Sixpack haben" value="${esc(zf.name)}">
+${neu ? `<div class="chips">${['Sixpack haben','10 km am Stück laufen','5 Klimmzüge','12 Bücher lesen'].map((x) => `<button type="button" data-zx="${x}">${x}</button>`).join('')}</div>` : ''}
+<label for="zbis">Bis wann?</label><select id="zbis">${[['', 'Ohne Datum'], ...MON.map((x, i) => [`${key(i)}-${dim(i)}`, i === 11 ? 'Silvester 2027' : 'Ende ' + x]).filter(([v]) => v >= today() || v === zf.bis)].map(([v, t]) => `<option value="${v}"${v === zf.bis ? ' selected' : ''}>${t}</option>`).join('')}</select>
+<label for="zmerk">Woran merkst du, dass du es geschafft hast?</label><input type="text" id="zmerk" maxlength="120" autocomplete="off" placeholder="Zum Beispiel: im Spiegel sichtbar" value="${esc(zf.merk)}"><p class="s mu" style="margin-top:8px">Das kannst du auch leer lassen.</p>
+${hs.length ? `<p class="lab">Welche Vorsätze bringen dich hin?</p><div class="chips">${hs.map((h) => `<button type="button" data-zm="${h.id}" aria-pressed="${zf.mit.includes(h.id)}" style="overflow-wrap:anywhere;padding-block:8px">${esc(h.name)}</button>`).join('')}</div>` : ''}</div>
+<div class="p end" style="padding-block:28px 34px;display:grid;gap:10px"><button class="btn" data-zs="${id}">Ziel speichern${ARROW}</button>${neu ? '' : `<button class="btn line" data-zd="${id}">Ziel löschen</button>`}${neu ? `<a class="lnk" href="#${goals().length ? 'ziele' : 'heute'}">Abbrechen</a>` : '<button class="lnk" data-zc="1">Abbrechen</button>'}</div></div>`;
+  },
   sicherung() {
     if (!bk) prep();
     const n = habits().length, f = bk.neu, l = lastSave();
     return `<div class="v"><div class="p top"><h1>Sicherung</h1><p class="mu" style="margin-top:8px">${HOME ? 'Deine Einträge und Fotos aus 2027 liegen nur auf diesem iPhone. Speichere ab und zu eine Datei, zum Beispiel in „Dateien“.' : 'Hier speicherst du alle Einträge, Briefe und Fotos in einer Datei. Damit ziehst du in die App auf deinem Home-Bildschirm um.'}</p>${HOME ? `<p class="s" style="margin-top:12px;font-weight:600">${l ? `Letzte Sicherung: ${D(l).getDate()}. ${MON[D(l).getMonth()]} ${D(l).getFullYear()}` : 'Noch keine Sicherung'}</p>` : ''}
 ${n ? `<button class="btn" data-save style="margin-top:22px"${bk.file ? '' : ' disabled'}>${bk.file ? 'Sicherung speichern' : bk.err ? 'Sicherung ist gerade nicht möglich' : 'Wird vorbereitet …'}</button>${bk.err ? `<p class="s mu" style="margin-top:10px">${bk.err}</p>` : ''}<p class="s mu" style="margin-top:10px">Die Datei ist nicht verschlüsselt. Gib sie nicht weiter.</p>` : ''}
-${HOME ? `<h1 style="font-size:24px;margin-top:38px">Sicherung einspielen</h1>${f ? `<p style="margin-top:10px">Vom ${D(f.am).getDate()}. ${MON[D(f.am).getMonth()]} ${D(f.am).getFullYear()}: ${plural(f.v, 'Vorsatz', 'Vorsätze')}, ${plural(f.t, 'Tag', 'Tage')}, ${plural(f.b, 'Brief', 'Briefe')}, ${plural(f.f, 'Fortschrittsfoto', 'Fortschrittsfotos')}.</p>${n ? '<p style="margin-top:8px;font-weight:600">Was jetzt in der App steht, wird ersetzt.</p>' : ''}<div style="display:grid;gap:10px;margin-top:16px"><button class="btn" data-load>Einspielen</button><button class="btn line" data-noload>Abbrechen</button></div>` : `<p class="mu" style="margin-top:8px">Wähle die Datei „zwoelf-briefe-sicherung“.</p><label class="btn line" for="bfile" style="margin-top:16px;cursor:pointer">Datei wählen</label><input type="file" id="bfile" accept=".json,application/json" data-file="1" style="position:absolute;opacity:0;width:1px;height:1px">`}` : ''}</div><div style="height:28px"></div>${nav('heute')}</div>`;
+${HOME ? `<h1 style="font-size:24px;margin-top:38px">Sicherung einspielen</h1>${f ? `<p style="margin-top:10px">Vom ${D(f.am).getDate()}. ${MON[D(f.am).getMonth()]} ${D(f.am).getFullYear()}: ${plural(f.v, 'Vorsatz', 'Vorsätze')}, ${f.z ? plural(f.z, 'Ziel', 'Ziele') + ', ' : ''}${plural(f.t, 'Tag', 'Tage')}, ${plural(f.b, 'Brief', 'Briefe')}, ${plural(f.f, 'Fortschrittsfoto', 'Fortschrittsfotos')}.</p>${n ? '<p style="margin-top:8px;font-weight:600">Was jetzt in der App steht, wird ersetzt.</p>' : ''}<div style="display:grid;gap:10px;margin-top:16px"><button class="btn" data-load>Einspielen</button><button class="btn line" data-noload>Abbrechen</button></div>` : `<p class="mu" style="margin-top:8px">Wähle die Datei „zwoelf-briefe-sicherung“.</p><label class="btn line" for="bfile" style="margin-top:16px;cursor:pointer">Datei wählen</label><input type="file" id="bfile" accept=".json,application/json" data-file="1" style="position:absolute;opacity:0;width:1px;height:1px">`}` : ''}</div><div style="height:28px"></div>${nav('heute')}</div>`;
   },
   plan(id) {
     const h = S.vorsaetze?.[id]; if (!h) return V.vorsaetze();
@@ -443,7 +484,7 @@ ${hs.map((h) => { let n = 0, z = 0; const from = iso(new Date(h.angelegt || 0));
 <div class="p" style="padding-top:10px"><h1 style="font-size:34px" id="q">${['Worauf bist du stolz?','Was war schwer?','Wie geht es weiter?'][tab]}</h1>
 <div class="tabs">${['Stolz','Schwer','Weiter'].map((x, i) => `<button type="button" data-tab="${i}" aria-pressed="${i === tab}">${x}</button>`).join('')}</div>
 <textarea id="txt" aria-labelledby="q" maxlength="20000" placeholder="Schreib einfach los.">${esc(letter[f])}</textarea><p class="xs mu" id="sv" role="status">&nbsp;</p></div>
-<div class="p" style="padding-block:14px 0"><div style="border-top:1px solid var(--g2);padding-top:14px"><b>Dein ${MON[m]}</b><p class="s mu">${hs.length ? hs.map((h) => esc(h.name) + ' ' + count(m, h.id) + '-mal').join(', ') + '. ' : 'Noch keine Einträge. '}Wird automatisch beigelegt.</p><div class="links">${active().filter((h) => h.messname && h.werte?.[key(m)] == null).map((h) => `<a class="lnk s" href="#werte-${h.id}">${esc(h.messname)} eintragen</a>`).join('')}${has(m + 1) ? '' : `<a class="lnk s" href="#foto-${p2(m + 1)}">Foto hinzufügen</a>`}</div></div></div>
+<div class="p" style="padding-block:14px 0"><div style="border-top:1px solid var(--g2);padding-top:14px"><b>Dein ${MON[m]}</b><p class="s mu">${hs.length ? hs.map((h) => esc(h.name) + ' ' + count(m, h.id) + '-mal').join(', ') + '. ' : 'Noch keine Einträge. '}${reached(m).length ? 'Erreicht: ' + esc(und(reached(m).map((z) => z.name))) + '. ' : ''}Wird automatisch beigelegt.</p><div class="links">${active().filter((h) => h.messname && h.werte?.[key(m)] == null).map((h) => `<a class="lnk s" href="#werte-${h.id}">${esc(h.messname)} eintragen</a>`).join('')}${has(m + 1) ? '' : `<a class="lnk s" href="#foto-${p2(m + 1)}">Foto hinzufügen</a>`}</div></div></div>
 <div class="p end" style="padding-block:24px 34px"><p class="s mu" style="margin-bottom:10px">Nach dem Ablegen bleibt der Brief bis zum 31. Dezember zu.</p><button class="btn" data-put>Brief ablegen${ARROW}</button></div></div>`;
   },
   briefe() {
@@ -467,7 +508,7 @@ ${rest <= 0 ? `<div class="p" style="padding-top:18px"><a class="btn" href="#sil
 <div class="big" style="font-size:150px;line-height:.8;letter-spacing:-.06em;padding-top:34px">${m + 1}</div><h1 style="font-size:20px;font-weight:600;font-stretch:100%;letter-spacing:0;margin-top:26px">Dein Brief aus dem ${MON[m]}</h1>
 ${words(b) ? part('Worauf warst du stolz?', b.stolz) + part('Was war schwer?', b.schwer) + part('Wie ging es weiter?', b.weiter) : `<p class="let" style="margin-top:16px">In diesem Monat hast du keinen Brief geschrieben. <a href="#schreiben-${p2(m + 1)}">Jetzt nachtragen</a></p>`}
 ${has(m + 1) ? `<div class="mem">${shot(m + 1)}</div>` : ''}
-<p style="margin-top:26px;padding-top:14px;border-top:1px solid #4a4a4a;font-size:15px">${hs.map((h) => esc(h.name) + ' ' + count(m, h.id) + '-mal').join(', ') || 'Keine Einträge in diesem Monat'}${habits().filter((h) => h.messname && h.werte?.[key(m)] != null).map((h) => `<br>${esc(h.messname)}: ${show(h, h.werte[key(m)])}${unit(h)}`).join('')}</p></div>
+<p style="margin-top:26px;padding-top:14px;border-top:1px solid #4a4a4a;font-size:15px">${hs.map((h) => esc(h.name) + ' ' + count(m, h.id) + '-mal').join(', ') || 'Keine Einträge in diesem Monat'}${habits().filter((h) => h.messname && h.werte?.[key(m)] != null).map((h) => `<br>${esc(h.messname)}: ${show(h, h.werte[key(m)])}${unit(h)}`).join('')}${reached(m).length ? `<br><b>Erreicht: ${esc(und(reached(m).map((z) => z.name)))}</b>` : ''}</p></div>
 <div class="p end" style="padding-block:28px 34px;display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" data-r="-1" style="border:1px solid #fff;justify-content:center"${m ? '' : lo < 0 ? '' : ' disabled'}>Zurück</button><button class="btn inv" data-r="1" style="justify-content:center">${m === 11 ? 'Von vorn lesen' : MON[m + 1] + ' lesen'}</button></div></div>`;
   },
   foto(mm) {
@@ -531,13 +572,13 @@ const draw = (force) => {
   if (!ready) { patch(app, parse(wait('Zwölf Briefe', failed || 'Deine Einträge werden geladen …'))); shown = ''; return; }
   // Ein offenes Eingabefeld wird durch neue Daten nie verändert.
   if (!force && id === shown && (n === 'schreiben' || n === 'vorsatz') && ($('#txt') || $('#f'))) return;
-  if (id !== shown) { if (n !== 'vorsatz') form = null; pl = wf = mf = qf = bk = null; if (letter) { flush(); letter = null; } }
+  if (id !== shown) { if (n !== 'vorsatz') form = null; pl = wf = mf = qf = bk = zf = null; if (letter) { flush(); letter = null; } }
   let html;
   try { html = V[n](arg); } catch (e) { console.error(e); html = wait('Das hat nicht geklappt', 'Diese Ansicht lässt sich gerade nicht zeigen. Deine Einträge sind gespeichert.') .replace('</p>', '</p><a class="btn inv" href="#heute" style="margin-top:24px">Zu Heute</a>'); }
   const next = parse(html);
   if (id === shown) { patch(app, next); fit(); return; }
   next.querySelectorAll('img').forEach((i) => { const p = img(i.getAttribute('src')); if (!p.isConnected && !next.contains(p)) { attrs(p, i); i.replaceWith(p); } });
-  const back = (n === 'vorbilder' && shown.startsWith('vorbild-')) || (n === 'briefe' && shown.startsWith('schreiben-')) || (n === 'fotos' && shown.startsWith('foto-'));
+  const back = (n === 'vorbilder' && shown.startsWith('vorbild-')) || (n === 'briefe' && shown.startsWith('schreiben-')) || (n === 'fotos' && shown.startsWith('foto-')) || (n === 'ziele' && shown.startsWith('ziel-'));
   if (shown) scroll[shown] = scrollY;
   app.replaceChildren(next); shown = id; fit();
   scrollTo(0, back ? scroll[id] || 0 : 0);
@@ -570,6 +611,7 @@ app.addEventListener('input', (e) => {
   if (i === 'txt') { fit(); letter[['stolz','schwer','weiter'][tab]] = e.target.value; note('Wird gespeichert …'); try { localStorage.setItem('zb-' + key(letter.m), JSON.stringify(body(letter))); } catch {} keep(); }
   if (i === 'name' || i === 'mini') form[i] = e.target.value;
   if (pl && i === 'warum') pl.warum = e.target.value; if (pl && i === 'pmini') pl.mini = e.target.value;
+  if (zf && i === 'zname') zf.name = e.target.value; if (zf && i === 'zmerk') zf.merk = e.target.value;
   if (mf && i === 'mname') mf.name = e.target.value; if (mf && i === 'mval') mf.val = e.target.value;
 });
 app.addEventListener('submit', async (e) => {
@@ -590,6 +632,7 @@ const shrink = async (file, side, bytes) => {
 };
 const toData = (b) => new Promise((r, x) => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = x; f.readAsDataURL(b); });
 app.addEventListener('change', async (e) => {
+  if (e.target.id === 'zbis' && zf) { zf.bis = e.target.value; return; }
   const { foto: k, shot: n, file: bf } = e.target.dataset, file = e.target.files?.[0]; if (!file || !(k || n || bf)) return;
   if (bf) { try { const neu = tidy(JSON.parse(await file.text())); bk = { ...bk, neu }; draw(); } catch { say('Das ist keine Sicherung von Zwölf Briefe.'); } e.target.value = ''; return; }
   say('Foto wird gespeichert …');
@@ -633,6 +676,16 @@ app.addEventListener('click', async (e) => {
   else if (d.me) { mf = { edit: true }; draw(); scrollTo(0, 0); }
   else if (d.mv) { const h = S.vorsaetze[d.mv], k = Y + '-' + p2(mf.slot), v = read1(h, mf.val); if (Number.isNaN(v)) { say(h.einheit === 'min' ? 'Schreib die Zeit so: 29:20' : 'Schreib bitte nur eine Zahl.'); $('#mval').focus(); return; }
     try { const werte = { ...h.werte, [k]: v }; await merge('vorsaetze/' + d.mv, { werte }); S.vorsaetze[d.mv] = { ...S.vorsaetze[d.mv], werte }; draw(); say('Wert ist gespeichert.'); } catch { oops(); } }
+  else if (d.zx) { zf.name = d.zx; draw(); }
+  else if (d.zm) { zf.mit = flip(zf.mit, d.zm); draw(); }
+  else if (d.ze) { const z = S.ziele[route()[1]]; zf = { edit: 1, name: z.name, bis: z.bis || '', merk: z.merk || '', mit: z.mit || [] }; draw(); scrollTo(0, 0); }
+  else if (d.zc) { zf = null; draw(); scrollTo(0, 0); }
+  else if (d.zs) { const f = zf, neu = d.zs === 'neu', id = neu ? 'z' + Date.now().toString(36) : d.zs, name = f.name.trim(); if (!name) { say('Schreib noch auf, was du erreichen willst.'); $('#zname').focus(); return; }
+    if (f.busy) return; f.busy = true;
+    try { const x = { name, bis: f.bis, merk: f.merk.trim(), mit: f.mit, ...(neu ? { erreicht: '', ab: today(), angelegt: Date.now() } : {}) }; await merge('ziele/' + id, x); S.ziele = { ...S.ziele, [id]: { ...S.ziele?.[id], ...x } }; zf = null; go('ziel-' + id); scrollTo(0, 0); say('Ziel ist gespeichert.'); } catch { f.busy = false; oops(); } }
+  else if (d.zr || d.zu) { const id = d.zr || d.zu, x = { erreicht: d.zr ? today() : '' }; try { await merge('ziele/' + id, x); S.ziele = { ...S.ziele, [id]: { ...S.ziele[id], ...x } }; draw(); scrollTo(0, 0); } catch { oops(); } }
+  else if (d.zd) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? Noch einmal tippen'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Ziel löschen'; } }, 5000); return; }
+    try { await save('ziele/' + d.zd, (ref) => ref.delete()); const { [d.zd]: _, ...rest } = S.ziele; S.ziele = rest; go('ziele'); say('Ziel ist gelöscht.'); } catch { oops(); } }
   else if ('browser' in d) { skipInstall = true; draw(); }
   else if ('save' in d) { const name = `zwoelf-briefe-sicherung-${today()}.json`, blob = bk.file;
     try {
@@ -697,7 +750,10 @@ const host = () => HOME ? lokal : window.claude;
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ form }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
-if (HOME && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (HOME && 'serviceWorker' in navigator) { // Eine neue Version erscheint sofort, solange noch nichts angetippt wurde
+  const sw = navigator.serviceWorker, had = !!sw.controller; let used = false; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { used = true; }, { once: true, capture: true });
+  sw.addEventListener('controllerchange', () => { if (had && !used) location.reload(); }); sw.register('sw.js').catch(() => {});
+}
 }
 </script>
 </body>
