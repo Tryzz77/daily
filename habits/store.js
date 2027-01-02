@@ -1,4 +1,4 @@
-/* Speicher auf dem Gerät. Nur die Web-App lädt diese Datei, die Fassung in Claude speichert im Konto. */
+/* Speicher der Habits auf dem Gerät, getrennt vom übrigen Daily. Der Schlüssel heißt aus der Zeit als eigene App noch tracker. */
 const localStore = (() => {
   const KEY = 'tracker', VERSION = 1;
   let all = {}, tell = null;
@@ -39,6 +39,7 @@ const localStore = (() => {
       tell = f; load(localStorage.getItem(KEY)); show();
       addEventListener('storage', e => { if (e.key === KEY) { load(e.newValue); show(); } });
     },
+    replace(raw) { write(clean(raw)); },
     // Fügt eine Sicherung hinzu und gibt eine Funktion zurück, die das wieder rückgängig macht.
     take(raw) { const add = clean(raw), old = all; write({ ...all, ...add }); return { n: Object.keys(add).length, undo: () => write(old) }; }
   };

@@ -1,22 +1,16 @@
-{
-const VERSION = '1.1.0';
-const store = typeof localStore === 'undefined' ? null : localStore; // Web-App: Gerät, in Claude: Konto
-const DAILY = '<a class="daily" href="../#habits" aria-label="Zu Daily wechseln">Daily</a>';
-const $ = s => document.querySelector(s);
+/* Bereich Habits. Läuft in einem eigenen Schattenbaum, damit sich die Stile von Daily und diesem Bereich nicht in die Quere kommen. */
+const Habits = (() => {
+let habits = [], draft = null, month = null, year = null, route = 'heute', shown = null, lastDay = today(), homeY = 0;
+let allSteps = false; // Liste der Etappen aufgeklappt
+let causeDay = null; // Rückfall, dessen Auslöser gerade gewählt wird
+let fact = null, slip = null; // Fakt dieser Öffnung; Habit, dessen Serie gerade gerissen ist
+let root, daily; // Schattenbaum mit eigenem Stil; Verbindung zu Daily: toast, changed, offer, move, keep, screen
+const store = localStore, $ = s => root.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const ICON = { check: 'M20 6 9 17l-5-5', back: 'm15 18-6-6 6-6', next: 'm9 18 6-6-6-6', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', list: 'M4 6h16M4 12h16M4 18h10', bars: 'M18 20V10M12 20V4M6 20v-6', plus: 'M5 12h14M12 5v14' };
 const ic = (n, s = 22) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${ICON[n]}"/></svg>`;
-// Erkennt typische Verzicht-Habits und formuliert passend.
-const PRE = [
-  [/rauch|zigar|vape|nikotin/i, 'rauchfrei', 'geraucht'],
-  [/alkohol|bier|wein\b/i, 'ohne Alkohol', 'Alkohol getrunken'],
-  [/zucker|süß/i, 'ohne Zucker', 'Zucker gegessen'],
-  [/social|insta|tiktok/i, 'ohne Social Media', 'Social Media genutzt'],
-  [/fast ?food/i, 'ohne Fast Food', 'Fast Food gegessen'],
-  [/nägel/i, 'ohne Nägelkauen', 'Nägel gekaut']];
-const words = name => { const p = PRE.find(p => p[0].test(name)); return p ? { label: p[1], past: p[2] } : { label: name ? 'ohne ' + name : '', past: 'nachgegeben' }; };
 const IDEAS = { do: ['Lesen', 'Joggen', 'Wasser trinken', 'Meditieren', 'Früh schlafen'], not: ['Rauchen', 'Alkohol', 'Zucker', 'Social Media'] };
 IDEAS.time = ['Schlaf', 'Sport', 'Bildschirmzeit', 'Lernen'];
 // Große Zahlen aus Punkten: 6 × 9 Punkte je Ziffer, # ist ein Punkt
@@ -49,15 +43,9 @@ const T = n => n === 1 ? 'Tag' : 'Tage';
 const long = n => String(n).length > 2 ? ' long' : '';
 const dateText = k => { const d = parse(k); return `${d.getDate()}. ${MON[d.getMonth()]}${k.slice(0, 4) === today().slice(0, 4) ? '' : ' ' + k.slice(0, 4)}`; };
 
-let col = null, habits = null, status = 'load', draft = null, month = null, year = null, shownHash = null, toastTimer, lastDay = today();
-let allSteps = false; // Liste der Etappen aufgeklappt
-let causeDay = null; // Rückfall, dessen Auslöser gerade gewählt wird
-let fact = null, slip = null; // Fakt dieser Öffnung; Habit, dessen Serie gerade gerissen ist
-const chain = {};
-
 /* ---------- Speichern ---------- */
-const save = (id, job) => (chain[id] = (chain[id] || Promise.resolve()).then(job).catch(() => toast('Das wurde nicht gespeichert. Prüfe deine Verbindung und versuche es noch einmal.')));
-const mark = (h, k, v) => save(h.id, () => col.doc(h.id).update({ days: { [k]: v } }));
+const save = job => job().catch(() => toast('Nicht gespeichert. Der Speicher auf diesem Gerät ist voll.'));
+const mark = (h, k, v) => save(() => store.doc(h.id).update({ days: { [k]: v } }));
 function toggle(h, k) {
   const v = marked(h, k) ? 0 : 1;
   const slipped = on => { if (h.kind === 'not') causeDay = on ? k : null; if (h.kind === 'not' && topicOf(h)) { slip = on ? h.id : null; if (on) fact = nextFact(topicOf(h), true); } };
@@ -65,14 +53,7 @@ function toggle(h, k) {
   const day = k === today() ? 'Heute' : dateText(k);
   toast(h.kind === 'not' ? (v ? `${day}: ${h.past} eingetragen` : `${day}: wieder ${h.label}`) : `${day}: ${v ? 'geschafft' : 'nicht geschafft'}`, () => { slipped(1 - v); mark(h, k, 1 - v); });
 }
-function toast(text, undo) {
-  const t = $('#toast');
-  clearTimeout(toastTimer);
-  t.innerHTML = `<span>${esc(text)}</span>${undo ? '<button>Rückgängig</button>' : ''}`;
-  if (undo) t.querySelector('button').onclick = () => { t.hidden = true; undo(); };
-  t.hidden = false;
-  toastTimer = setTimeout(() => t.hidden = true, 6000);
-}
+const toast = (text, undo) => daily.toast(text, undo);
 
 /* ---------- Dauer eintragen ---------- */
 let entry = null; // {id, day, h, m}
@@ -88,16 +69,8 @@ function showEntry() {
   $('#hours').value = entry.h; $('#mins').value = entry.m; $('#eerr').textContent = '';
   $('#gone').hidden = minutes(h, entry.day) === null;
   if (!$('#time').open) $('#time').showModal();
-  hot?.snapshot?.(snapshot);
 }
-const readEntry = () => { entry.h = $('#hours').value; entry.m = $('#mins').value; hot?.snapshot?.(snapshot); };
-$('#time').addEventListener('close', () => { entry = null; hot?.snapshot?.(snapshot); });
-$('#time').addEventListener('input', () => { $('#eerr').textContent = ''; readEntry(); });
-$('#time').addEventListener('click', e => {
-  const b = e.target.closest('[data-add]'); if (!b) return;
-  const now = (+$('#hours').value || 0) * 60 + (+$('#mins').value || 0), n = Math.min(1440, Math.max(0, now + +b.dataset.add));
-  $('#hours').value = Math.floor(n / 60); $('#mins').value = n % 60; $('#eerr').textContent = ''; readEntry();
-});
+const readEntry = () => { entry.h = $('#hours').value; entry.m = $('#mins').value; };
 function putEntry(n) {
   const h = habits.find(h => h.id === entry.id), k = entry.day, old = h && minutes(h, k);
   $('#time').close();
@@ -105,14 +78,6 @@ function putEntry(n) {
   mark(h, k, n);
   toast(`${k === today() ? 'Heute' : dateText(k)}: ${n === null ? 'Eintrag entfernt' : hm(n) + ' Std.'}`, () => mark(h, k, old));
 }
-$('#tf').onsubmit = e => {
-  e.preventDefault();
-  const a = $('#hours').value.trim() || '0', b = $('#mins').value.trim() || '0', n = a * 60 + +b;
-  if (!/^\d+$/.test(a) || !/^\d+$/.test(b) || +b > 59 || n > 1440) return $('#eerr').textContent = 'Gib höchstens 24 Stunden und 0 bis 59 Minuten ein.';
-  putEntry(n);
-};
-$('#gone').onclick = () => putEntry(null);
-$('#tno').onclick = () => $('#time').close();
 
 /* ---------- Bausteine ---------- */
 const spark = a => { const { top } = scale(Math.max(...a, 0)); return `<div class="spark" aria-hidden="true">${a.map(v => `<i style="height:${v === null ? 4 : Math.max(4, v / top * 64)}px" ${v === null ? 'class="no"' : ''}></i>`).join('')}</div>`; };
@@ -206,17 +171,22 @@ function moneyCard(h) {
 const weekDots = (h, w) => `<div class="goal" aria-hidden="true">${Array.from({ length: Math.max(h.goal, w.done) }, (_, i) => `<i class="${i < w.done ? 'full' : ''}"></i>`).join('')}</div>`;
 
 /* ---------- Ansichten ---------- */
+const bar = (title, extra = '', up = ['heute', 'Habits']) => `<div class="top"><div class="row"><a class="back" href="#${up[0]}">${ic('back', 20)}<span>${esc(up[1])}</span></a>${extra}</div><h1>${title}</h1></div>`;
+function offerCard() {
+  const names = daily.offer(); if (!names.length) return '';
+  return `<section class="card"><h2>Deine bisherigen Habits</h2><p class="mute" style="margin:4px 0 14px">${esc(names.join(', '))}. Sollen sie mit allen eingetragenen Tagen hierher umziehen?</p><button class="cta" data-move>Übernehmen</button><button class="text" data-keep>Nein, neu anfangen</button></section>`;
+}
 function home() {
-  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const now = parse(today()), y = now.getFullYear(), m = now.getMonth();
   const times = habits.filter(h => h.kind === 'time'), dos = habits.filter(h => h.kind === 'do'), nots = habits.filter(h => h.kind === 'not');
-  const head = `<div class="row head"><h1>Heute</h1>${DAILY}<span class="mute">${now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>`;
-  if (!habits.length) return head + installCard() + `<section class="card white hero"><div class="num">${big(0)}</div><div><h2>Noch keine Habits</h2><p class="mute">Womit möchtest du anfangen?</p></div></section>
-<section class="card"><h2>Das will ich öfter tun</h2><div class="chips">${IDEAS.do.map(n => `<button data-idea="do" style="background:var(--off)">${n}</button>`).join('')}</div></section>
-<section class="card"><h2>Darauf will ich verzichten</h2><div class="chips">${IDEAS.not.map(n => `<button data-idea="not" style="background:var(--off)">${n}</button>`).join('')}</div></section>
-<section class="card"><h2>Davon will ich die Dauer festhalten</h2><div class="chips">${IDEAS.time.map(n => `<button data-idea="time" style="background:var(--off)">${n}</button>`).join('')}</div></section>
-<a class="cta" href="#neu">${ic('plus', 20)}Eigenes Habit anlegen</a>` + foot();
+  const head = `<div class="top home"><h1>Habits</h1><div>${habits.length ? '<a class="lnk quiet" href="#statistik">Statistik</a>' : ''}<a class="lnk" href="#neu">Neuer Habit</a></div></div>${offerCard()}`, foot = `<button class="card row" data-screen><div><h2>Bildschirmzeit</h2><p class="mute">${daily.screen()}</p></div>${ic('next')}</button>`;
+  if (!habits.length) return head + `<section class="card white hero"><div class="num">${big(0)}</div><div><h2>Noch keine Habits</h2><p class="mute">Womit möchtest du anfangen?</p></div></section>
+<section class="card"><h2>Das will ich öfter tun</h2><div class="chips">${IDEAS.do.map(n => `<button data-idea="do" class="on">${n}</button>`).join('')}</div></section>
+<section class="card"><h2>Darauf will ich verzichten</h2><div class="chips">${IDEAS.not.map(n => `<button data-idea="not" class="on">${n}</button>`).join('')}</div></section>
+<section class="card"><h2>Davon will ich die Dauer festhalten</h2><div class="chips">${IDEAS.time.map(n => `<button data-idea="time" class="on">${n}</button>`).join('')}</div></section>
+<button class="card row" data-import><div><h2>Einträge aus der Tracker-App</h2><p class="mute">Spiel hier deine Sicherung ein.</p></div>${ic('next')}</button>` + foot;
   const [a, ...rest] = nots;
-  let out = head + installCard();
+  let out = head;
   if (a) {
     const c = streaks(a).cur, s = yearStats(a, y);
     out += `<a class="card white hero" href="#habit-${a.id}"><div class="num${long(c)}">${big(c)}</div><div>${info(a)}<h2>${T(c)} ${esc(a.label)}</h2><p class="mute">${s.good} im Jahr frei<br>${s.bad} mal ${esc(a.past)}${a.cost > 0 ? `<br>${EURO0.format(Math.floor(saved(a)))} gespart` : ''}</p></div></a>`;
@@ -231,62 +201,13 @@ function home() {
     const a = monthMinutes(h, y, m), v = minutes(h, today()), s = timeStats(a);
     return `<section class="card habit"><div class="row"><h2><a href="#habit-${h.id}">${esc(h.name)}</a></h2><button class="pill ${v === null ? '' : 'on'}" data-entry="${h.id}" data-day="${today()}" aria-label="${esc(h.name)} heute ${v === null ? 'eintragen' : hm(v) + ' Stunden, ändern'}">${v === null ? 'Eintragen' : hm(v)}</button></div>${spark(a)}<div class="row" style="align-items:flex-end"><div><div class="num">${big(hm(s.avg))}</div><small>Std. im Schnitt im ${MON[m]}</small></div><div style="text-align:right"><b>${hm(timeStats(yearMinutes(h, y).flat()).avg)}</b><small>im Jahr</small></div></div></section>`;
   }).join('')}</div>`;
-  return out + foot();
-}
-const keep = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
-const foot = () => { const d = keep('tracker-sicherung'); return `<a class="card row" href="#sicherung"><div><h2>${store ? 'Sicherung' : 'Einträge mitnehmen'}</h2><p class="mute">${!store ? 'Nimm deine Habits in die Web-App mit.' : d ? `Zuletzt gespeichert: ${dateText(d)}` : habits.length ? 'Noch keine Sicherung gespeichert' : 'Übernimm deine bisherigen Einträge.'}</p></div>${ic('next')}</a>`; };
-// Auf dem iPhone hat die App auf dem Home-Bildschirm einen eigenen Speicher, darum kommt der Hinweis vor den ersten Einträgen.
-function installCard() {
-  const ios = /iPhone|iPad/.test(navigator.userAgent);
-  if (!store || navigator.standalone || matchMedia('(display-mode: standalone)').matches || !matchMedia('(pointer: coarse)').matches || keep('tracker-hinweis')) return '';
-  return `<section class="card"><h2>Öffne Daily auf dem Home-Bildschirm</h2><p class="mute" style="margin-top:4px">${ios ? 'Dort tippst du unter Habits auf „Tracker“. Trag erst dort etwas ein, denn die App auf dem Home-Bildschirm hat einen eigenen Speicher.' : 'Dort findest du den Tracker unter Habits.'}</p><button class="text" data-act="hide">Ausblenden</button></section>`;
-}
-const backupText = () => JSON.stringify({ v: 1, habits: Object.fromEntries(habits.map(({ id, ...h }) => [id, h])) });
-function backup() {
-  const top = `<div class="top"><a class="icon" href="#heute" aria-label="Zurück">${ic('back', 24)}</a><span>${store ? 'Sicherung' : 'Einträge mitnehmen'}</span><span></span></div>`;
-  if (!store) return top + `<section class="card"><h2>So ziehst du um</h2><p class="mute steps">1. Kopiere diesen Text.<br>2. Öffne die Web-App und tippe unten auf „Sicherung“.<br>3. Füge den Text dort ein und tippe auf „Text übernehmen“.</p><textarea id="bt" rows="4" readonly aria-label="Deine Einträge als Text">${esc(backupText())}</textarea><button class="cta" data-act="copy">Text kopieren</button></section>`;
-  return top + `<section class="card"><h2>Sicherung speichern</h2><p class="mute steps">Deine Einträge liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel in „Dateien“.</p><button class="cta" data-act="export" ${habits.length ? '' : 'disabled'}>Sicherung speichern</button></section>
-<section class="card"><h2>Einträge übernehmen</h2><p class="mute steps">Speichere in deiner bisherigen Tracker-App unter „Sicherung“ eine Datei und wähle sie hier aus, oder füge den kopierten Text ein. Andere Habits auf diesem Gerät bleiben erhalten.</p><textarea id="bt" rows="4" aria-label="Kopierter Text" placeholder="Kopierter Text"></textarea><p id="berr" role="alert"></p><button class="cta" data-act="import">Text übernehmen</button><button class="cta line" data-act="file">Datei wählen</button></section><p class="hint" style="text-align:center">Version ${VERSION}</p>`;
-}
-const ACT = {
-  hide() { keep('tracker-hinweis', 1); render(); },
-  async copy() {
-    const t = $('#bt');
-    try { await navigator.clipboard.writeText(t.value); }
-    catch { t.focus(); t.setSelectionRange(0, t.value.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* siehe unten */ } if (!ok) return toast('Kopieren ging nicht. Der Text ist markiert, kopiere ihn von Hand.'); }
-    toast('Text kopiert');
-  },
-  async export() {
-    const name = `tracker-sicherung-${today()}.json`, file = new File([backupText()], name, { type: 'application/json' });
-    const done = () => { keep('tracker-sicherung', today()); toast('Sicherung gespeichert'); };
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return done(); } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const a = document.createElement('a'), url = URL.createObjectURL(file);
-    a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); done();
-  },
-  import() { takeBackup($('#bt').value); },
-  file() {
-    $('#pickfile')?.remove();
-    const i = document.createElement('input'); i.type = 'file'; i.id = 'pickfile'; i.accept = '.json,application/json'; i.hidden = true;
-    i.onchange = async () => { const f = i.files[0]; i.remove(); if (f) takeBackup(await f.text()); };
-    document.body.append(i); i.click();
-  }
-};
-function takeBackup(text) {
-  const say = t => { const e = $('#berr'); if (e) e.textContent = t; };
-  let raw; try { raw = JSON.parse(text.trim()); store.clean(raw); } catch { return say('Das ist keine Sicherung vom Habit-Tracker. Kopiere den ganzen Text und versuche es noch einmal.'); }
-  try {
-    const { n, undo } = store.take(raw);
-    if (!n) return say('In dieser Sicherung sind keine Habits.');
-    location.hash = 'heute'; toast(`${n} ${n === 1 ? 'Habit' : 'Habits'} übernommen`, undo);
-  } catch { say('Der Speicher auf diesem Gerät ist voll.'); }
+  return out + foot;
 }
 function detail(h) {
   const not = h.kind === 'not', now = today(), ny = +now.slice(0, 4), nm = +now.slice(5, 7) - 1;
   month ||= [ny, nm]; year ||= ny;
   const [y, m] = month, a = monthDays(h, y, m), s = yearStats(h, year), st = streaks(h), fy = not ? +h.start.slice(0, 4) : 2000;
-  const top = `<div class="top"><a class="icon" href="#heute" aria-label="Zurück">${ic('back', 24)}</a><span>${esc(h.name)}</span><a class="icon" href="#bearbeiten-${h.id}" aria-label="${esc(h.name)} bearbeiten">${ic('edit')}</a></div>`;
+  const top = bar(esc(h.name), `<a class="lnk" href="#bearbeiten-${h.id}">Ändern</a>`);
   const mStep = stepper('month', `${MON[m]}${y === ny ? '' : ' ' + y}`, !not || key(y, m, 1) > h.start, key(y, m, 1).slice(0, 7) < now.slice(0, 7));
   const yStep = stepper('year', year, !not || year > fy, year < ny);
   if (h.kind === 'time') {
@@ -312,8 +233,8 @@ ${moneyCard(h)}${causeCard(h)}
 <section class="card"><div style="margin-left:-12px;font-weight:600">${mStep}</div>${calendar(h, y, m)}<p class="hint">Tippe auf einen Tag, um ${esc(h.past)} einzutragen oder zu entfernen.</p></section></div>`;
 }
 function stats() {
-  const ny = new Date().getFullYear(); year ||= ny;
-  const head = `<div class="row head" style="align-items:center"><h1>Statistik</h1>${stepper('year', `<b>${year}</b>`, year > 2000, year < ny)}</div>`;
+  const ny = +today().slice(0, 4); year ||= ny;
+  const head = bar('Statistik', stepper('year', `<b>${year}</b>`, year > 2000, year < ny));
   if (!habits.length) return head + '<section class="card"><p>Hier siehst du jedes Habit über das ganze Jahr, sobald du eins angelegt hast.</p></section>';
   return head + habits.map(h => {
     if (h.kind === 'time') {
@@ -328,7 +249,7 @@ function stats() {
 }
 function form(h) {
   const d = draft ||= h ? { kind: h.kind, name: h.name, label: h.label || '', start: h.start, own: true, goal: h.goal || 7, cost: h.cost ? String(h.cost).replace('.', ',') : '', why: h.why || '' } : { kind: 'do', name: '', label: '', start: today(), own: false, goal: 7, cost: '', why: '' };
-  return `<div class="row head"><h1>${h ? 'Bearbeiten' : 'Neues Habit'}</h1></div><form id="f" novalidate>
+  return `${h ? bar('Ändern', '', ['habit-' + h.id, h.name]) : bar('Neuer Habit')}<form id="f" novalidate>
 ${h ? '' : `<fieldset class="seg"><legend class="mute" style="margin-bottom:10px">Was hast du vor?</legend><label><input type="radio" name="kind" id="k1" value="do" ${d.kind === 'do' ? 'checked' : ''}><span>Öfter tun<small>Du hakst ab, wenn du es geschafft hast.</small></span></label><label><input type="radio" name="kind" id="k2" value="not" ${d.kind === 'not' ? 'checked' : ''}><span>Verzichten<small>Die Tage zählen von selbst weiter.</small></span></label><label><input type="radio" name="kind" id="k3" value="time" ${d.kind === 'time' ? 'checked' : ''}><span>Dauer festhalten<small>Du trägst Stunden und Minuten ein und siehst sie im Diagramm.</small></span></label></fieldset>`}
 <div><label for="name">Name</label><input type="text" id="name" maxlength="40" autocomplete="off" value="${esc(d.name)}" aria-describedby="err">${h ? '' : `<div class="chips" id="ideas"></div>`}</div>
 <div class="only"><label for="label">So heißt dein Zähler</label><div class="row"><span style="flex:none">Tage</span><input type="text" id="label" maxlength="40" autocomplete="off" value="${esc(d.label)}" placeholder="rauchfrei"></div></div>
@@ -353,7 +274,7 @@ function wireForm(h) {
     if (t.id === 'name') named();
     if (t.id === 'label') draft.own = true;
     $('#err').textContent = '';
-    hot?.snapshot?.(snapshot);
+   
   };
   f.onclick = e => { if (e.target.closest('#ideas button')) { $('#name').value = draft.name = e.target.textContent; draft.own = false; named(); } };
   f.onsubmit = e => {
@@ -368,105 +289,106 @@ function wireForm(h) {
     if (draft.kind === 'do') body.goal = draft.goal || 7;
     if (not) Object.assign(body, { label: draft.label.trim() || words(name).label, start: draft.start, past: h && h.name === name ? h.past : words(name).past, cost: +cost.replace(',', '.') || 0, why });
     if (h && not && why && why !== h.why) countOpen(h.id, -1);
-    if (h) { save(h.id, () => col.doc(h.id).update(body)); draft = null; location.hash = 'habit-' + h.id; }
+    if (h) { save(() => store.doc(h.id).update(body)); draft = null; go('habit-' + h.id); }
     else {
-      const ref = col.doc(), kind = draft.kind;
-      save(ref.id, () => ref.set({ kind, start: today(), n: Date.now(), days: {}, ...body }));
-      draft = null; location.hash = 'heute'; toast(`${name} ist angelegt`);
+      const ref = store.doc(), kind = draft.kind;
+      save(() => ref.set({ kind, start: today(), n: Date.now(), days: {}, ...body }));
+      draft = null; go('heute'); toast(`${name} ist angelegt`);
     }
   };
-  if (h) $('#del').onclick = () => { $('#askh').textContent = `${h.name} löschen?`; $('#yes').onclick = () => { $('#ask').close(); draft = null; save(h.id, () => col.doc(h.id).delete()); location.hash = 'heute'; toast(`${h.name} ist gelöscht`); }; $('#ask').showModal(); };
+  if (h) $('#del').onclick = () => { $('#askh').textContent = `${h.name} löschen?`; $('#yes').onclick = () => { $('#ask').close(); draft = null; save(() => store.doc(h.id).delete()); go('heute'); toast(`${h.name} ist gelöscht`); }; $('#ask').showModal(); };
 }
-$('#no').onclick = () => $('#ask').close();
 
 /* ---------- Anzeigen ---------- */
 function render() {
-  const hash = location.hash.slice(1) || 'heute', moved = hash !== shownHash, [view, id] = hash.split(/-(.*)/s);
-  const h = id && habits?.find(h => h.id === id), isForm = view === 'neu' || view === 'bearbeiten';
-  if (!habits) {
-    if (status === 'off') $('#app').innerHTML = '<h1>Habit-Tracker</h1><section class="card"><p>Deine Habits lassen sich hier gerade nicht laden. Melde dich bei Claude an und öffne die App noch einmal.</p></section>';
-    return;
-  }
-  if (!moved && view === 'sicherung') return; // eingefügten Text nicht löschen
+  const moved = route !== shown, [view, id] = route.split(/-(.*)/s), h = id && habits.find(h => h.id === id), isForm = view === 'neu' || view === 'bearbeiten';
   if (!moved && isForm && $('#f')) return; // laufende Eingabe nicht stören
-  if (moved && shownHash !== null) { month = year = null; if (!draft?.keep) draft = null; }
-  if (moved && (isForm || view === 'sicherung')) $('#toast').hidden = true; // sonst verdeckt der Hinweis den Speichern-Knopf
-  if (moved) { slip = null; allSteps = false; causeDay = null; fact = view === 'habit' && h ? pickFact(h, h.kind === 'not' && marked(h, today())) : null; }
+  if (id && !h) return go('heute'); // gerade gelöscht
+  if (moved) { month = year = null; if (!draft?.keep) draft = null; slip = null; allSteps = false; causeDay = null; fact = view === 'habit' ? pickFact(h, h.kind === 'not' && marked(h, today())) : null; }
   if (draft) delete draft.keep;
-  const active = document.activeElement, sel = active?.dataset?.cause ? `[data-cause="${active.dataset.cause}"]` : active?.dataset?.entry ? `[data-entry="${active.dataset.entry}"][data-day="${active.dataset.day}"]` : active?.dataset?.day ? `[data-toggle="${active.dataset.toggle}"][data-day="${active.dataset.day}"]` : active?.dataset?.month ? `[data-month="${active.dataset.month}"]` : active?.dataset?.year ? `[data-year="${active.dataset.year}"]` : null;
-  const lost = id && !h;
-  $('#app').innerHTML = lost ? '<h1>Nicht gefunden</h1><p class="mute">Dieses Habit gibt es nicht mehr.</p><a class="cta" href="#heute">Zur Übersicht</a>' : view === 'habit' ? detail(h) : view === 'statistik' ? stats() : view === 'sicherung' ? backup() : isForm ? form(h) : home();
-  if (isForm && !lost) wireForm(h);
+  const d = root.activeElement?.dataset || {}, sel = ['cause', 'entry', 'toggle', 'month', 'year'].filter(k => d[k]).map(k => `[data-${k}="${d[k]}"]`)[0], at = sel && sel + (d.day ? `[data-day="${d.day}"]` : '');
   const now = today(), on = h && marked(h, now), had = h && h.kind === 'time' ? minutes(h, now) : null;
-  $('#bar').innerHTML = view === 'habit' && h?.kind === 'time' ? `<div class="foot"><button class="cta ${had === null ? '' : 'line'}" data-entry="${h.id}" data-day="${now}">${had === null ? 'Heute eintragen' : `Heute ${hm(had)} Std. ändern`}</button></div>`
-    : view === 'habit' && h ? `<div class="foot"><button class="cta ${h.kind === 'not' ? (on ? '' : 'line') : on ? '' : 'line'}" data-toggle="${h.id}" data-day="${now}" aria-pressed="${on}">${h.kind === 'not' ? (on ? `Heute doch ${esc(h.label)}` : `Ich habe heute ${esc(h.past)}`) : on ? ic('check', 20) + 'Heute erledigt' : 'Heute abhaken'}</button></div>`
-    : `<nav class="foot" aria-label="Bereiche"><div>${[['heute', 'list', 'Heute'], ['statistik', 'bars', 'Statistik'], ['neu', 'plus', 'Neu']].map(([v, i, t]) => `<a href="#${v}" ${v === view ? 'aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}</div></nav>`;
-  if (moved) { if (shownHash !== null) { scrollTo(0, 0); $('#app').focus({ preventScroll: true }); } shownHash = hash; }
-  else if (sel) document.querySelector(sel)?.focus({ preventScroll: true });
+  $('#app').innerHTML = view === 'habit' ? detail(h) : view === 'statistik' ? stats() : isForm ? form(h) : home();
+  $('#app').className = view === 'habit' ? 'more' : ''; // Platz für die Aktion über der Leiste
+  if (isForm) wireForm(h);
+  $('#bar').innerHTML = view !== 'habit' ? '' : h.kind === 'time' ? `<div class="foot"><button class="cta ${had === null ? '' : 'line'}" data-entry="${h.id}" data-day="${now}">${had === null ? 'Heute eintragen' : `Heute ${hm(had)} Std. ändern`}</button></div>`
+    : `<div class="foot"><button class="cta ${h.kind === 'not' ? (on ? '' : 'line') : on ? 'line' : ''}" data-toggle="${h.id}" data-day="${now}" aria-pressed="${on}">${h.kind === 'not' ? (on ? `Heute doch ${esc(h.label)}` : `Ich habe heute ${esc(h.past)}`) : on ? ic('check', 20) + 'Heute erledigt' : 'Heute abhaken'}</button></div>`;
+  shown = route;
+  if (at) $(at)?.focus({ preventScroll: true });
 }
-document.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const d = b.dataset;
-  if (d.act) return ACT[d.act]();
-  if (d.toggle) { const h = habits.find(h => h.id === d.toggle); if (h && !(h.kind === 'not' && d.day < h.start)) toggle(h, d.day); }
-  else if (d.entry) { const h = habits.find(h => h.id === d.entry); if (h) openEntry(h, d.day); }
-  else if (d.cause) {
-    const h = habits.find(h => location.hash === '#habit-' + h.id); if (!h) return;
-    const old = h.causes?.[d.slip] || null, v = old === d.cause ? null : d.cause, put = v => save(h.id, () => col.doc(h.id).update({ causes: { [d.slip]: v } }));
-    causeDay = d.slip; put(v); toast(v ? `Auslöser: ${v}` : 'Auslöser entfernt', () => put(old));
-  }
-  else if (d.pick) pick(b);
-  else if (d.month) { const x = new Date(month[0], month[1] + +d.month, 1); month = [x.getFullYear(), x.getMonth()]; render(); }
-  else if (d.year) { year += +d.year; render(); }
-  else if (d.idea) { const n = b.textContent; draft = { kind: d.idea, name: n, label: words(n).label, start: today(), own: false, keep: true }; location.hash = 'neu'; }
-});
+function go(to) {
+  if (route === 'heute' && to !== 'heute') homeY = scrollY;
+  route = to; render(); scrollTo(0, to === 'heute' ? homeY : 0); $('#app').focus({ preventScroll: true });
+}
 function pick(b) {
-  const h = habits.find(h => location.hash === '#habit-' + h.id); if (!h) return;
-  document.querySelectorAll('.cols .sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  const h = habits.find(h => route === 'habit-' + h.id); if (!h) return;
+  root.querySelectorAll('.cols .sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
   $('#pick').textContent = pickText(h, b.dataset.pick);
 }
-document.addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && e.target.closest?.('[data-pick]:enabled'); if (b) pick(b); });
-document.addEventListener('toggle', e => { if (e.target.id === 'steps') allSteps = e.target.open; }, true);
-addEventListener('hashchange', render);
-const newDay = () => { if (!document.hidden && lastDay !== today()) { lastDay = today(); if (habits) render(); } };
-document.addEventListener('visibilitychange', newDay);
-setInterval(newDay, 30000);
 
 /* ---------- Start ---------- */
-const hot = window.claude?.hot, snapshot = () => ({ draft, month, year, entry });
+const SHELL = `<link rel="stylesheet" href="habits/style.css"><main id="app" tabindex="-1" hidden></main><div id="bar" hidden></div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><p>Alle Einträge dazu werden gelöscht. Das lässt sich nicht rückgängig machen.</p><button class="cta" id="yes">Endgültig löschen</button><button class="cta" id="no">Abbrechen</button></dialog>
+<dialog id="time" aria-labelledby="eh"><h2 id="eh"></h2><p id="ed" class="mute" style="margin:2px 0 16px"></p><form id="tf" novalidate style="gap:0">
+<label for="hours">Stunden</label><div class="set"><button type="button" data-add="-60" aria-label="Eine Stunde weniger">−</button><input id="hours" inputmode="numeric" maxlength="2" autocomplete="off"><button type="button" data-add="60" aria-label="Eine Stunde mehr">+</button></div>
+<label for="mins">Minuten</label><div class="set"><button type="button" data-add="-15" aria-label="15 Minuten weniger">−</button><input id="mins" inputmode="numeric" maxlength="2" autocomplete="off"><button type="button" data-add="15" aria-label="15 Minuten mehr">+</button></div>
+<p id="eerr" role="alert"></p><button class="cta">Speichern</button><button type="button" class="cta" id="tno">Abbrechen</button><button type="button" id="gone">Eintrag entfernen</button></form></dialog>`;
+function wire() {
+  $('#time').addEventListener('close', () => { entry = null; });
+  $('#time').addEventListener('input', () => { $('#eerr').textContent = ''; readEntry(); });
+  $('#time').addEventListener('click', e => {
+    const b = e.target.closest('[data-add]'); if (!b) return;
+    const now = (+$('#hours').value || 0) * 60 + (+$('#mins').value || 0), n = Math.min(1440, Math.max(0, now + +b.dataset.add));
+    $('#hours').value = Math.floor(n / 60); $('#mins').value = n % 60; $('#eerr').textContent = ''; readEntry();
+  });
+  $('#tf').onsubmit = e => {
+    e.preventDefault();
+    const a = $('#hours').value.trim() || '0', b = $('#mins').value.trim() || '0', n = a * 60 + +b;
+    if (!/^\d+$/.test(a) || !/^\d+$/.test(b) || +b > 59 || n > 1440) return $('#eerr').textContent = 'Gib höchstens 24 Stunden und 0 bis 59 Minuten ein.';
+    putEntry(n);
+  };
+  $('#gone').onclick = () => putEntry(null);
+  $('#tno').onclick = () => $('#time').close();
+  $('#no').onclick = () => $('#ask').close();
+  root.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); return go(a.hash.slice(1)); }
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if ('move' in d) return daily.move(); if ('keep' in d) return daily.keep(); if ('screen' in d) return daily.openScreen(); if ('import' in d) return daily.openImport();
+    if (d.toggle) { const h = habits.find(h => h.id === d.toggle); if (h && !(h.kind === 'not' && d.day < h.start)) toggle(h, d.day); }
+    else if (d.entry) { const h = habits.find(h => h.id === d.entry); if (h) openEntry(h, d.day); }
+    else if (d.cause) {
+      const h = habits.find(h => route === 'habit-' + h.id); if (!h) return;
+      const old = h.causes?.[d.slip] || null, v = old === d.cause ? null : d.cause, put = v => save(() => store.doc(h.id).update({ causes: { [d.slip]: v } }));
+      causeDay = d.slip; put(v); toast(v ? `Auslöser: ${v}` : 'Auslöser entfernt', () => put(old));
+    }
+    else if (d.pick) pick(b);
+    else if (d.month) { const x = new Date(month[0], month[1] + +d.month, 1); month = [x.getFullYear(), x.getMonth()]; render(); }
+    else if (d.year) { year += +d.year; render(); }
+    else if (d.idea) { const n = b.textContent; draft = { kind: d.idea, name: n, label: words(n).label, start: today(), own: false, keep: true }; go('neu'); }
+  });
+  root.addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && e.target.closest?.('[data-pick]:enabled'); if (b) pick(b); });
+  root.addEventListener('toggle', e => { if (e.target.id === 'steps') allSteps = e.target.open; }, true);
+  const newDay = () => { if (!document.hidden && lastDay !== today()) { lastDay = today(); render(); } };
+  document.addEventListener('visibilitychange', newDay); setInterval(newDay, 30000);
+}
 const read = s => s.docs.map(d => ({ ...d.data(), id: d.id })).filter(h => h.name && h.start).sort((a, b) => (a.n || 0) - (b.n || 0));
-async function start(old = {}) {
-  ({ draft = null, month = null, year = null } = old || {});
-  let reopen = old?.entry;
-  hot?.snapshot?.(snapshot);
-  if (store) {
-    store.onSnapshot(s => { habits = read(s); render(); });
-    col = store;
-    if (reopen) { entry = reopen; showEntry(); }
-    return;
-  }
-  const note = t => $('#note').textContent = t;
-  const timer = setTimeout(() => note('Deine Daten sind gerade nicht erreichbar. Die App versucht es weiter.'), 10000);
-  const off = () => { clearTimeout(timer); status = 'off'; if (habits) note('Die Verbindung ist weg. Öffne die App noch einmal, bevor du etwas einträgst.'); else { note(''); render(); } };
-  try {
-    const [db, user] = await Promise.all([window.claude?.use('db'), window.claude?.use('user')]), uid = await user?.id();
-    if (!db || !uid) return off();
-    col = db.collection('data/users/' + uid);
-    col.onSnapshot(s => {
-      if (!s.metadata.fromCache) { clearTimeout(timer); note(''); }
-      if (s.metadata.fromCache && s.empty && !habits) return; // leer und unbestätigt: abwarten
-      habits = read(s);
-      render();
-      if (reopen) { entry = reopen; reopen = null; showEntry(); }
-    }, off);
-  } catch { off(); }
-}
-// Eine neue Version lädt im Hintergrund. Hat noch niemand getippt, erscheint sie sofort, sonst beim nächsten Öffnen.
-if (store && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  const sw = navigator.serviceWorker, had = !!sw.controller; let used = false;
-  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { used = true; }, { once: true, capture: true });
-  sw.addEventListener('controllerchange', () => { if (had && !used) location.reload(); });
-  sw.register('sw.js').catch(() => {});
-}
-hot?.ready ? hot.ready(start) : start(hot?.data);
-}
+const find = id => habits.find(h => h.id === id);
+return {
+  // Hängt den Bereich in host ein. Er bleibt dort stehen und wird nur ein- und ausgeblendet.
+  mount(host, hooks) {
+    daily = hooks; root = host.attachShadow({ mode: 'open' }); root.innerHTML = SHELL; wire();
+    store.onSnapshot(s => { habits = read(s); render(); daily.changed(); });
+  },
+  show(on) { $('#app').hidden = $('#bar').hidden = !on; },
+  open(to = 'heute') { homeY = 0; route = to; render(); }, refresh: render,
+  list: () => habits, left: () => openToday(habits),
+  text: h => `${streaks(h).cur} ${T(streaks(h).cur)} ${h.label}`,
+  toggle(id) { toggle(find(id), today()); }, entry(id) { openEntry(find(id), today()); },
+  week: (from, to) => habits.filter(h => firstDay(h) <= to).map(h => weekOf(h, from, to)), saved, freeDays, hm, T,
+  add: list => list.forEach(([name, goal], i) => save(() => store.doc().set({ kind: 'do', name, goal: goal || 7, start: today(), n: Date.now() + i, days: {} }))),
+  // Frühere Habits aus Daily. take gibt { n, undo } zurück.
+  adopt: st => store.take({ v: 1, habits: fromDaily(st, Object.fromEntries(habits.map(h => [h.id, h]))) }),
+  data: () => ({ v: 1, habits: Object.fromEntries(habits.map(({ id, ...h }) => [id, h])) }), check: store.clean, take: store.take, replace: store.replace
+};
+})();
