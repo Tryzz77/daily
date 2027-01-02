@@ -1,5 +1,5 @@
 {
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const store = typeof localStore === 'undefined' ? null : localStore; // Web-App: Gerät, in Claude: Konto
 const DAILY = '<a class="daily" href="../#habits" aria-label="Zu Daily wechseln">Daily</a>';
 const $ = s => document.querySelector(s);
@@ -211,9 +211,9 @@ function home() {
   const times = habits.filter(h => h.kind === 'time'), dos = habits.filter(h => h.kind === 'do'), nots = habits.filter(h => h.kind === 'not');
   const head = `<div class="row head"><h1>Heute</h1>${DAILY}<span class="mute">${now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>`;
   if (!habits.length) return head + installCard() + `<section class="card white hero"><div class="num">${big(0)}</div><div><h2>Noch keine Habits</h2><p class="mute">Womit möchtest du anfangen?</p></div></section>
-<section class="card"><h2>Das will ich öfter tun</h2><div class="chips">${IDEAS.do.map(n => `<button data-idea="do" style="background:#333">${n}</button>`).join('')}</div></section>
-<section class="card"><h2>Darauf will ich verzichten</h2><div class="chips">${IDEAS.not.map(n => `<button data-idea="not" style="background:#333">${n}</button>`).join('')}</div></section>
-<section class="card"><h2>Davon will ich die Dauer festhalten</h2><div class="chips">${IDEAS.time.map(n => `<button data-idea="time" style="background:#333">${n}</button>`).join('')}</div></section>
+<section class="card"><h2>Das will ich öfter tun</h2><div class="chips">${IDEAS.do.map(n => `<button data-idea="do" style="background:var(--off)">${n}</button>`).join('')}</div></section>
+<section class="card"><h2>Darauf will ich verzichten</h2><div class="chips">${IDEAS.not.map(n => `<button data-idea="not" style="background:var(--off)">${n}</button>`).join('')}</div></section>
+<section class="card"><h2>Davon will ich die Dauer festhalten</h2><div class="chips">${IDEAS.time.map(n => `<button data-idea="time" style="background:var(--off)">${n}</button>`).join('')}</div></section>
 <a class="cta" href="#neu">${ic('plus', 20)}Eigenes Habit anlegen</a>` + foot();
   const [a, ...rest] = nots;
   let out = head + installCard();
@@ -319,11 +319,11 @@ function stats() {
     if (h.kind === 'time') {
       const all = yearMinutes(h, year), ms = all.map(timeStats), s = timeStats(all.flat()), most = Math.max(...ms.map(x => x.avg || 0), 1);
       return `<a class="card" href="#habit-${h.id}"><div class="row" style="align-items:flex-end"><div><h2 style="overflow-wrap:break-word;hyphens:auto">${esc(h.name)}</h2><p class="mute" style="font-size:15px;margin-top:4px">Std. im Schnitt, ${s.n} ${s.n === 1 ? 'Eintrag' : 'Einträge'}</p></div><span class="num" style="font-size:52px">${big(hm(s.avg))}</span></div>
-<div class="bars">${ms.map((x, m) => { const d = x.avg ? Math.max(5, Math.round(Math.sqrt(x.avg / most) * 20)) : 4; return `<span><em><i style="width:${d}px;height:${d}px;${x.avg ? '' : 'background:#444'}"></i></em><b>${x.n ? (x.avg < 594 ? ONE : WHOLE).format(x.avg / 60) : ''}</b><span aria-label="${MON[m]}">${SHORT[m][0]}</span></span>`; }).join('')}</div></a>`;
+<div class="bars">${ms.map((x, m) => { const d = x.avg ? Math.max(5, Math.round(Math.sqrt(x.avg / most) * 20)) : 4; return `<span><em><i style="width:${d}px;height:${d}px;${x.avg ? '' : 'background:#4a606b'}"></i></em><b>${x.n ? (x.avg < 594 ? ONE : WHOLE).format(x.avg / 60) : ''}</b><span aria-label="${MON[m]}">${SHORT[m][0]}</span></span>`; }).join('')}</div></a>`;
     }
     const s = yearStats(h, year), not = h.kind === 'not';
     return `<a class="card" href="#habit-${h.id}"><div class="row" style="align-items:flex-end"><div><h2 style="overflow-wrap:break-word;hyphens:auto">${esc(h.name)}</h2><p class="mute" style="font-size:15px;margin-top:4px">${not ? `${T(s.good)} ${esc(h.label)}, ${s.bad} mal ${esc(h.past)}` : weekly(h) ? `mal geschafft, Ziel ${h.goal} mal pro Woche` : `mal geschafft, ${s.rate} % der Tage`}</p></div><span class="num" style="font-size:52px">${big(s.good)}</span></div>
-<div class="bars">${s.months.map((a, m) => { const g = count(a, 1), d = Math.round(Math.sqrt(g / a.length) * 20), on = a.some(x => x >= 0); return `<span><em><i style="width:${d || 4}px;height:${d || 4}px;${g ? '' : 'background:#444'}"></i></em><b>${on ? g : ''}</b><span aria-label="${MON[m]}">${SHORT[m][0]}</span></span>`; }).join('')}</div></a>`;
+<div class="bars">${s.months.map((a, m) => { const g = count(a, 1), d = Math.round(Math.sqrt(g / a.length) * 20), on = a.some(x => x >= 0); return `<span><em><i style="width:${d || 4}px;height:${d || 4}px;${g ? '' : 'background:#4a606b'}"></i></em><b>${on ? g : ''}</b><span aria-label="${MON[m]}">${SHORT[m][0]}</span></span>`; }).join('')}</div></a>`;
   }).join('');
 }
 function form(h) {
@@ -336,7 +336,7 @@ ${h ? '' : `<fieldset class="seg"><legend class="mute" style="margin-bottom:10px
 <div class="only"><label for="cost">Ausgaben pro Tag in Euro (freiwillig)</label><input type="text" id="cost" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(d.cost)}" placeholder="8,50"><p class="hint">Im Durchschnitt. Daraus berechnet die App, wie viel du gespart hast.</p></div>
 <div class="only"><label for="why">Dein Grund (freiwillig)</label><textarea id="why" maxlength="140" rows="2" placeholder="Ich will wieder ohne Pause die Treppe hochkommen.">${esc(d.why)}</textarea><p class="hint">Er erscheint regelmäßig, wenn du dieses Habit öffnest.</p></div>
 <fieldset class="often"><legend>Wie oft pro Woche?</legend><div>${[1, 2, 3, 4, 5, 6, 7].map(n => `<label><input type="radio" name="goal" value="${n}" ${+(d.goal || 7) === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div><p class="hint" id="oft"></p></fieldset>
-<p id="err" role="alert"></p><div style="display:grid;gap:10px"><button class="cta">${h ? 'Änderungen speichern' : 'Habit anlegen'}</button>${h ? `<a class="cta line" href="#habit-${h.id}">Abbrechen</a><button type="button" class="cta" id="del" style="background:none;color:#fff;text-decoration:underline;text-underline-offset:4px">Habit löschen</button>` : ''}</div></form>`;
+<p id="err" role="alert"></p><div style="display:grid;gap:10px"><button class="cta">${h ? 'Änderungen speichern' : 'Habit anlegen'}</button>${h ? `<a class="cta line" href="#habit-${h.id}">Abbrechen</a><button type="button" class="cta" id="del" style="background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px">Habit löschen</button>` : ''}</div></form>`;
 }
 function wireForm(h) {
   const f = $('#f'), sync = () => {

@@ -1,7 +1,7 @@
 /* Offline-Betrieb: Der Tracker startet immer aus dem Zwischenspeicher. Eine neue Version wird vollständig geladen und löst die alte dann als Ganzes ab.
    Der Name unterscheidet sich von der eigenständigen App unter /tracker/, damit beide nicht gegenseitig ihre Stände löschen.
    CACHE muss zur VERSION in app.js passen (prüft ../tests/files.test.js), sonst kommen Änderungen nicht an. */
-const CACHE = 'eingebaut-tracker-1.0.1';
+const CACHE = 'eingebaut-tracker-1.1.0';
 const FILES = ['./', 'index.html', 'style.css', 'store.js', 'logic.js', 'facts.js', 'app.js', 'fonts/inter-latin-wght-normal.woff2'];
 async function load() {
   const got = await Promise.all(FILES.map(async f => { const r = await fetch(`${f}?v=${CACHE}`, { cache: 'reload' }); if (!r.ok) throw new Error(f); return [f, r]; }));
