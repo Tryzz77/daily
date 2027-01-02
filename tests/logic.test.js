@@ -151,10 +151,10 @@ test('Sicherung kennt Rhythmus, Pause und Nachgetragenes', () => {
   assert.deepEqual(L.clean({ v: 1, habits: [], days: {}, pause: [{ from: 'x' }, { from: '2026-01-02', to: '2026-01-01' }, 3] }).pause, []);
 });
 const Q = o => ({ id: 'q', name: 'Rauchen', mode: 'nie', from: '2026-12-01', to: null, why: '', plan: '', what: '', max: 0, cost: 0, d: {}, t: {}, w: {}, ev: [], ...o });
-test('Ablegen: freie Tage bleiben, Offenes wird nicht geschönt', () => {
-  const q = Q({ cost: 750, d: { '2026-12-01': 1, '2026-12-02': 1, '2026-12-03': 'x', '2026-12-05': 1 }, w: { '2026-12-05': 2 } }), s = L.quitStat(q, '2026-12-06');
-  assert.equal(s.free, 3); assert.equal(s.slips, 1); assert.deepEqual(s.open, ['2026-12-04']); assert.equal(s.saved, 2250); assert.equal(s.urges, 2); assert.equal(s.next, 7);
-  const y = Q({ from: '2025-01-01' }); for (let k = y.from; k <= '2026-01-10'; k = L.addDays(k, 1)) y.d[k] = 1; assert.equal(L.quitStat(y, '2026-01-10').next, 730);
+test('Ablegen: Tage zählen von allein, freie Tage bleiben', () => {
+  const q = Q({ cost: 750, d: { '2026-12-01': 1, '2026-12-03': 'x' }, w: { '2026-12-05': 2 } }), s = L.quitStat(q, '2026-12-06');
+  assert.equal(s.free, 4); assert.equal(s.slips, 1); assert.equal(s.saved, 3000); assert.equal(s.urges, 2); assert.equal(s.next, 7);
+  const y = Q({ from: '2025-01-01' }); assert.equal(L.quitStat(y, '2026-01-10').next, 730);
 });
 test('Ablegen: Anlässe im Monat, geplante zählen einmal', () => {
   const q = Q({ mode: 'anlass', ev: [{ day: '2026-12-24', what: '' }, { day: '2026-12-31', what: '' }, { day: '2027-01-02', what: '' }], d: { '2026-12-24': 'a', '2026-12-10': 'a' } });
@@ -262,11 +262,17 @@ test('Sicherung kennt To-dos, Listen und Bereiche', () => {
   assert.equal(c.todo.length, 1); assert.deepEqual(c.todo[0], T('c', null, { t: 'ok', l: 'Neu' })); assert.ok(c.lists.includes('Neu')); assert.equal(c.off.length, 2);
   assert.deepEqual(L.clean({ v: 1, habits: [], days: {} }).lists, ['Einkauf', 'Wohnung']);
 });
-test('Ablegen: Tage seit dem letzten Mal, offene Tage zählen nicht', () => {
-  const q = { from: '2026-12-01', d: {}, w: {}, t: {}, ev: [] }, k = '2026-12-10'; for (let i = 1; i < 10; i++) q.d[`2026-12-0${i}`] = 1;
+test('Ablegen: Tage seit dem letzten Mal, heute zählt erst morgen', () => {
+  const q = { from: '2026-12-01', d: {}, w: {}, t: {}, ev: [] }, k = '2026-12-10';
   assert.deepEqual(L.quitRun(q, k), { n: 9, since: '2026-12-01', last: null, next: 14 });
-  q.d['2026-12-05'] = 'x'; delete q.d['2026-12-08']; assert.deepEqual(L.quitRun(q, k), { n: 3, since: '2026-12-06', last: '2026-12-05', next: 7 });
+  q.d['2026-12-05'] = 'x'; assert.deepEqual(L.quitRun(q, k), { n: 4, since: '2026-12-06', last: '2026-12-05', next: 7 });
   q.d[k] = 'a'; assert.equal(L.quitRun(q, k).n, 0); assert.equal(L.quitRun(q, k).last, k);
+  assert.equal(L.quitRun({ ...q, d: {} }, q.from).n, 0); assert.equal(L.quitRun({ ...q, d: {}, to: '2026-12-04' }, k).n, 3); assert.equal(L.quitRun({ ...q, d: { [k]: 1 } }, k).n, 10);
+});
+test('Ablegen: ein geplanter Anlass unterbricht, außer der Tag war doch frei', () => {
+  const q = Q({ mode: 'anlass', ev: [{ day: '2026-12-05', what: 'Feier' }] });
+  assert.equal(L.quitRun(q, '2026-12-05').n, 4); assert.deepEqual([L.quitRun(q, '2026-12-08').n, L.quitRun(q, '2026-12-08').last], [2, '2026-12-05']); assert.equal(L.quitStat(q, '2026-12-08').ev, 1);
+  q.d['2026-12-05'] = 1; assert.equal(L.quitRun(q, '2026-12-08').n, 7);
 });
 test('Rückblick: nur am Sonntag, bis Montag 4 Uhr', () => {
   const on = (...a) => L.reviewOpen(L.today(new Date(...a)));
@@ -282,13 +288,13 @@ test('Rückblick: Ein Habit hält ab 70 Prozent, Pausen sind neutral', () => {
   const bad = get(fill('2026-12-21', '2026-12-22', '2026-12-23')); assert.deepEqual([bad.weeks, bad.before, bad.n, bad.need], [0, 3, 3, 6]);
   h.plan = [{ from: h.from, d: null, n: 3 }]; assert.equal(get(fill()).weeks, 4);
 });
-test('Rückblick: nur diese Woche zählt, offene Tage gelten nicht als frei', () => {
+test('Rückblick: nur diese Woche zählt', () => {
   const s = { ...L.empty(), days: { '2026-12-20': { h: {}, note: 'alt' }, '2026-12-21': { h: {}, note: ' gut ' } }, todo: [T('a', null, { done: '2026-12-20' }), T('b', null, { done: '2026-12-22' })], screen: { '2026-12-21': 100, '2026-12-14': 130 } };
   s.big.log = [{ id: C.WEEKLY[0].id, to: '2026-12-26', ok: true }, { id: C.WEEKLY[1].id, to: '2026-12-19', ok: true }];
-  s.quit = [{ id: 'q', from: '2026-12-19', to: null, d: { '2026-12-19': 1, '2026-12-20': 1, '2026-12-21': 1, '2026-12-23': 1 }, w: {}, t: {}, ev: [] }];
+  s.quit = [{ id: 'q', from: '2026-12-19', to: null, d: { '2026-12-19': 1, '2026-12-20': 1, '2026-12-22': 'x' }, w: {}, t: {}, ev: [] }];
   const r = L.weekReview(s, C, SK, '2026-12-27');
   assert.deepEqual(r.notes, [{ day: '2026-12-21', text: 'gut' }]); assert.equal(r.todos, 1); assert.equal(r.lived.length, 1); assert.equal(r.screen, 100); assert.equal(r.before, 130);
-  assert.equal(r.quits[0].week, 2); assert.equal(r.quits[0].run.n, 4);
+  assert.equal(r.quits[0].week, 5); assert.equal(r.quits[0].run.n, 4);
 });
 test('Aufnahme der Woche folgt dem Plan', () => {
   const sk = SK.find(s => s.w === 3), from = '2026-07-01', at = (cur, n, st) => { const k = L.addDays(from, n); return L.skillWeek(cur, L.skillState(cur, sk, k, st)); };

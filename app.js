@@ -83,12 +83,12 @@
   /* Was sich an einem vergangenen Tag noch nachtragen lässt. */
   function gaps(k) {
     const d = st.days[k], c = d?.c, cur = st.sk.cur;
-    return { c: c && !c.done, sk: !!(cur?.from && cur.from <= k && !cur.days.includes(k)), hs: L.habitsOn(st, k).filter(h => !d?.h[h.id] && L.due(st, h, k) === 'muss'), qs: L.quitsOn(st, k).filter(q => !q.d[k]) };
+    return { c: c && !c.done, sk: !!(cur?.from && cur.from <= k && !cur.days.includes(k)), hs: L.habitsOn(st, k).filter(h => !d?.h[h.id] && L.due(st, h, k) === 'muss') };
   }
   /* Gestern fragt jeder Bereich für sich nach: 'h' Habits, 'c' Challenges. */
   function askLate(a) {
     const k = L.addDays(L.today(), -1), f = L.firstDay(st), d = st.days[k]; if (!f || (a === 'h' ? d?.asked : d?.askedC)) return false;
-    const g = gaps(k), ok = k >= f && !d?.closed && !L.pauseOn(st, k, a); return a === 'h' ? g.qs.length > 0 || (ok && g.hs.length > 0) : ok && !!(g.c || g.sk);
+    const g = gaps(k), ok = k >= f && !d?.closed && !L.pauseOn(st, k, a); return ok && (a === 'h' ? g.hs.length > 0 : !!(g.c || g.sk));
   }
   const lateRow = a => askLate(a) ? row('late', a === 'c' ? 'Gestern noch etwas erlebt?' : 'Wie war gestern?', '<em>Nachtragen</em>', `data-k="${L.addDays(L.today(), -1)}" data-v="${a}"`) : '';
 
@@ -146,7 +146,7 @@
     const group = g => { const l = all.filter(h => h.group === g), nd = l.filter(need), n = nd.filter(isDone).length, op = isOpen(g); if (!l.length) return '';
       const info = p || !nd.length ? 'Freiwillig' : n === nd.length ? 'Geschafft' : `${n} von ${nd.length}`;
       return `<div class="fold ${op ? 'op' : ''}"><button data-a="grp" data-v="${g}" aria-expanded="${op}"><span>${GS[g]}</span>${op && g === o ? '' : `<span class="mute">${info}</span>`}${CHEV}</button>${op && g === o ? `<button class="lnk" data-a="flow" data-g="${g}">Schritt für Schritt</button>` : ''}</div>${op ? L.units(st, l).map(unit).join('') : ''}`; };
-    const qrow = q => { const v = q.d[k], e = q.ev.find(x => x.day === k); return `<div class="hab"><button class="chk" data-a="${v === 'a' || v === 'x' ? 'qopen' : 'qtick'}" data-id="${q.id}" aria-pressed="${v === 1}"><i class="tick"></i><span>Ohne ${esc(q.name)}<small>${v && v !== 1 ? 'Heute: ' + QV[v] : e ? 'Heute Anlass geplant' : runText(q)}</small></span></button><button class="more" data-a="qopen" data-id="${q.id}" aria-label="${esc(q.name)} ansehen">${CHEV}</button></div>`; };
+    const qrow = q => { const v = q.d[k], e = q.ev.find(x => x.day === k); return `<div class="hab quit"><button class="nm" data-a="qopen" data-id="${q.id}"><span>Ohne ${esc(q.name)}<small>${v && v !== 1 ? 'Heute: ' + QV[v] : e ? 'Heute Anlass geplant' : runText(q)}</small></span></button>${v === 'a' || v === 'x' ? '' : q.mode === 'nie' ? `<button class="pill" data-a="qset" data-id="${q.id}" data-k="${k}" data-v="x" aria-label="${esc(q.name)}: Ausrutscher eintragen">Ausrutscher</button>` : `<button class="pill" data-a="qday" data-id="${q.id}" data-k="${k}" aria-label="${esc(q.name)}: Anlass oder Ausrutscher eintragen">Eintragen</button>`}</div>`; };
     return top('<button class="lnk" data-a="add">Neuer Habit</button>') + `<div class="pg menu">${p ? `<div class="note"><p>Du machst Pause. ${until(p)}Nichts zählt als Aussetzer.</p><button class="btn o" data-a="pend" data-v="h">Ich bin wieder da</button></div>` : ''}
       <section><h3>Heute</h3><div>${lateRow('h')}${all.length ? L.GROUPS.map(group).join('') : '<p class="emp">Noch keine Habits. Fang mit einem kleinen an.</p>'}${w ? nav('wnext', 'Bereit für etwas Neues?', '', esc(w.name)) : ''}</div></section>
       <section><h3>Ablegen</h3><div>${qs.map(qrow).join('')}${st.quit.some(q => !q.to) ? to('ablegen', 'Verlauf und Ziele') : to('ablegen', 'Etwas ablegen')}</div></section>
@@ -247,7 +247,7 @@
     const line = (a, id, name, cs, cls = '', x = '') => { cs.forEach(c => seen.add(c)); return `<tr class="${cls}" data-a="${a}" data-id="${id}"><th scope="row"><button data-a="${a}" data-id="${id}" ${x}><span>${esc(name)}</span></button></th>${cs.map((c, i) => `<td class="${ds[i] === now ? 'now' : ''}"><span role="img" aria-label="${DAYS[i]}: ${SAY[c]}">${mk(c)}</span></td>`).join('')}</tr>`; };
     const one = (h, cls) => line('habit', h.id, h.name, ds.map(k => L.cell(st, h, k, now)), cls);
     const unit = u => { if (!u.b || u.hs.length < 2) return one(u.hs[0]); const o = openB.has(u.b.id); return line('bopen', u.b.id, u.b.name, ds.map(k => L.cellOf(st, u.hs, k, now)), o ? 'bu op' : 'bu', `aria-expanded="${o}"`) + (o ? u.hs.map(h => one(h, 'in')).join('') : ''); };
-    const qc = (q, k) => k < q.from || (q.to && k >= q.to) ? '' : k > now ? 'z' : ({ 1: 'd', a: 'm', x: 's' })[q.d[k]] || 'o';
+    const qc = (q, k) => k < q.from || (q.to && k >= q.to) ? '' : ({ 1: 'd', a: 'm', x: 's' })[L.quitDay(q, k, now)] || 'z';
     const parts = [...L.GROUPS.map(g => [GS[g], L.units(st, hs.filter(h => h.group === g)).map(unit).join('')]), ['Ablegen', qs.map(q => line('qopen', q.id, q.name, ds.map(k => qc(q, k)))).join('')]].filter(p => p[1]);
     const table = parts.length ? `<table class="tb"><thead><tr><td></td>${ds.map((k, i) => `<th scope="col" class="${k === now ? 'now' : ''}"><button data-a="bday" data-k="${k}" aria-label="${long(k)} nachtragen" ${k > now || k < (L.firstDay(st) || now) ? 'disabled' : ''}>${DAYS[i]}</button></th>`).join('')}</tr></thead>${parts.map(([t, r]) => `<tbody><tr class="gr"><th colspan="8" scope="rowgroup">${t}</th></tr>${r}</tbody>`).join('')}</table>
       <div class="leg">${['d', 'm', 'x', 'o', 'f', 's'].filter(c => seen.has(c)).map(c => `<span>${mk(c)}${SAY[c]}</span>`).join('')}</div><p class="mute" style="margin-top:10px">Tipp auf eine Zeile für mehr oder oben auf einen Tag, um etwas nachzutragen.</p>` : '<p class="mute">In dieser Woche gibt es keine Habits.</p>';
@@ -265,7 +265,7 @@
   const ZAHL = ['', 'Ein Erlebnis', 'Zwei Erlebnisse', 'Drei Erlebnisse', 'Vier Erlebnisse', 'Fünf Erlebnisse', 'Sechs Erlebnisse'];
   function review() {
     const now = L.today(), cur = rb === L.monday(now), end = L.addDays(rb, 6), w = L.weekReview(st, C, allSkills(), cur ? now : end), ds = wdays(rb), n = w.lived.length;
-    const open = cur && has('habits') ? [...habits().filter(h => need(h) && !isDone(h)).map(h => h.name), ...quits().filter(q => !q.d[now]).map(q => q.name)] : [];
+    const open = cur && has('habits') ? habits().filter(h => need(h) && !isDone(h)).map(h => h.name) : [];
     const dy = x => `${x} ${x === 1 ? 'Tag' : 'Tage'}`, wo = x => x === 1 ? '1 Woche' : `${x} Wochen`;
     const hold = x => x.need && x.ok === false ? `<small>Diese Woche ${x.n} von ${x.need}.${x.before ? ` Davor hielt es ${wo(x.before)}.` : ''}</small>` : x.weeks ? `<small>Hält seit ${wo(x.weeks)}</small>` : '<small>Gerade erst begonnen</small>';
     const dots = h => `<span class="dts" role="img" aria-label="${ds.map((k, i) => `${DAYS[i]} ${SAY[L.cell(st, h, k, now)]}`).join(', ')}">${ds.map(k => mk(L.cell(st, h, k, now))).join('')}</span>`;
@@ -312,7 +312,7 @@
       const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone, sw = (v, t) => `<button class="row nx" data-a="area" data-v="${v}" aria-pressed="${has(v)}"><span>${AREA[v]}<small>${t}</small></span><span class="sw"><i></i></span></button>`;
       const ps = [['c', 'challenges'], ['h', 'habits']].filter(x => has(x[1]));
       return page('Einstellungen', '', `<section><h3>Bereiche</h3>${sw('challenges', 'Tag, Woche, Skill, Album')}${sw('todos', 'Heute, Demnächst, Listen')}${sw('habits', 'Heute, Woche, Ablegen')}</section>${ps.length ? `<section><h3>Pause</h3>${ps.map(([a, v]) => pauseRow(a, AREA[v])).join('')}</section>` : ''}
-        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.15.0</p>`).replace('class="pg"', 'class="pg menu"');
+        <section><h3>Daily</h3>${to('backup', 'Sicherung', st.backup ? ago(st.backup) : 'Noch keine')}${to('how', 'So funktioniert Daily')}${inApp || framed() ? '' : to('home', 'Auf den Home-Bildschirm')}${nav('wipe', '<span style="color:var(--red)">Alles löschen</span>')}</section><p class="mute" style="margin-top:24px">Version 0.16.0</p>`).replace('class="pg"', 'class="pg menu"');
     } },
     bundle: { name: id => bundle(id)?.name, ok: id => bundle(id) && inB(id).length, html(id) { const b = bundle(id); return page(esc(b.name), ['Bündel', GS[b.group], esc(b.anchor)].filter(Boolean).join(', '), `<div style="margin-top:22px">${inB(id).map(hrow).join('')}</div><button class="btn o" style="margin-top:24px" data-a="bedit" data-id="${id}">Bündel ändern</button>`); } },
     wish: { name: () => 'Warteliste', ok: () => st.wish.length, html: () => page('Warteliste', 'Drei Habits bauen gleichzeitig auf. Läuft einer, schlägt Daily den nächsten vor.', `<div style="margin-top:22px">${st.wish.map(w => nav('wopen', esc(w.name), GS[w.group], w.b ? esc(bundle(w.b)?.name) : '', `data-id="${w.id}"`)).join('')}</div><button class="btn o" style="margin-top:24px" data-a="wall">Alle jetzt starten</button>`) },
@@ -322,7 +322,7 @@
   };
   /* Zeigt die oberste Unterseite. Gibt es ihren Inhalt nicht mehr, geht es eine Ebene zurück. */
   function sub() { while (pages.length) { const p = pages.at(-1), q = PAGES[p.p]; if (!q.ok || q.ok(p.id)) return q.html(p.id); pages.pop(); } return ''; }
-  const qgrid = (q, ds) => `<div class="wk">${ds.map(k => { const v = q.d[k], now = L.today(), off = k > now || k < q.from || (q.to && k >= q.to); return `<button data-a="qday" data-id="${q.id}" data-k="${k}" class="${v === 1 ? 'd' : v === 'a' ? 'm' : v ? 'x' : ''} ${k === now ? 'now' : ''}" aria-label="${esc(q.name)}, ${long(k)}: ${v ? QV[v] : 'offen'}" ${off ? 'disabled' : ''}>${date(k, { weekday: 'short' }).slice(0, 2)}</button>`; }).join('')}</div>`;
+  const qgrid = (q, ds) => `<div class="wk">${ds.map(k => { const now = L.today(), v = L.quitDay(q, k, now), off = k > now || k < q.from || (q.to && k >= q.to); return `<button data-a="qday" data-id="${q.id}" data-k="${k}" class="${v === 1 ? 'd' : v === 'a' ? 'm' : v ? 'x' : ''} ${k === now ? 'now' : ''}" aria-label="${esc(q.name)}, ${long(k)}: ${v ? QV[v] : k === now ? 'läuft noch' : 'nicht dabei'}" ${off ? 'disabled' : ''}>${date(k, { weekday: 'short' }).slice(0, 2)}</button>`; }).join('')}</div>`;
   const pkey = l => (l.kind === 'c' ? 'c-' : 'b-') + l.day, title = l => l.kind === 's' ? skill(l.id)?.t || 'Skill' : chal(l.id).t;
   const lived = list => `<ul class="lst">${list.map(l => { const p = Photos.keys.has(pkey(l)); return `<li><div><p class="mute">${date(l.day, { weekday: 'short', day: 'numeric', month: 'long' })}${l.kind === 's' ? `, ${l.days.length ? `gelernt in ${l.days.length + (l.b || 0)} ${l.days.length + (l.b || 0) === 1 ? 'Einheit' : 'Einheiten'}` : 'gekonnt'}` : ''}${l.who ? ', mit ' + esc(l.who) : ''}${l.first ? ', zum ersten Mal' : ''}</p><p>${title(l)}</p>${l.text ? `<q>${esc(l.text)}</q>` : ''}</div>${p && l.kind !== 's' ? `<img data-ph="${pkey(l)}" alt="Dein Foto" decoding="async">` : ''}${l.kind === 's' ? wayOf(l) : ''}</li>`; }).join('')}</ul>`;
 
@@ -391,7 +391,7 @@
     return page('Alle Habits', '', `${L.GROUPS.map(g => { const us = L.units(st, live.filter(h => h.group === g)); return us.length ? `<p class="lb grp">${GS[g]}</p><div class="end">${us.map((u, i) => sorting ? u.b ? `<div class="row"><span>${esc(u.b.name)}</span>${i ? upBtn(u.b) : ''}</div><div class="bun">${u.hs.map(item).join('')}</div>` : item(u.hs[0], i) : u.b ? to('bundle', esc(u.b.name), u.hs.length, names(u.hs), u.b.id) : hrow(u.hs[0])).join('')}</div>` : ''; }).join('')}${live.length ? '' : '<p style="margin-top:24px">Noch keine Habits. Fang mit einem kleinen an.</p>'}
     ${sorting ? '' : `<button class="btn o" style="margin-top:24px" data-a="add">Neuer Habit</button><p class="lb grp">Außerdem</p><div class="end">${st.wish.length ? to('wish', 'Warteliste', st.wish.length, names(st.wish)) : ''}${pauseRow('h', 'Pause')}</div>`}`, live.length > 1 ? `<button class="lnk" data-a="sort" aria-pressed="${sorting}">${sorting ? 'Fertig' : 'Ordnen'}</button>` : '');
   }
-  /* Ablegen: groß die Zeit seit dem letzten Mal, darunter der heutige Tag */
+  /* Ablegen: groß die Zeit seit dem letzten Mal, darunter der heutige Tag. Die Tage zählen von allein, eingetragen wird nur, was sie unterbricht. */
   const without = q => SMOKE.test(q.name) && !/vape|snus|dampf/i.test(q.name) ? 'rauchfrei' : DRINK.test(q.name) ? 'alkoholfrei' : 'ohne ' + esc(q.name);
   const runText = q => { const n = L.quitRun(q, L.today()).n; return `${n} ${n === 1 ? 'Tag' : 'Tage'} ${without(q)}`; };
   function habitsQuit() {
@@ -400,7 +400,7 @@
       const r = L.quitRun(q, k), s = L.quitStat(q, k), more = [r.n < s.free ? `insgesamt ${freeDays(s.free)}` : '', s.saved ? `${euro(s.saved)} gespart` : ''].filter(Boolean).join(', ');
       return `<section class="qc"><button class="run" data-a="qopen" data-id="${q.id}"><span><span class="mute">${esc(q.name)}</span><span class="big"><b>${r.n}</b> ${r.n === 1 ? 'Tag' : 'Tage'} ${without(q)}</span></span>${CHEV}</button>
         <div class="fest"><i style="width:${r.n / r.next * 100}%"></i></div><p class="mute" style="margin-top:8px">${r.last === k ? 'Morgen beginnt ein neuer freier Tag.' : `Seit ${date(r.since, { day: 'numeric', month: 'long', ...(r.since.slice(0, 4) === k.slice(0, 4) ? {} : { year: 'numeric' }) })}. ${r.n ? `Nächstes Ziel: ${r.next} Tage, noch ${r.next - r.n}` : `Erstes Ziel: ${r.next} Tage`}.`}${more ? `<br>${more[0].toUpperCase() + more.slice(1)}.` : ''}</p>
-        ${s.open.length ? `<div class="note"><p>${s.open.length === 1 ? 'Ein Tag ist' : s.open.length + ' Tage sind'} noch offen.</p><button class="btn o" data-a="qfill" data-id="${q.id}">${s.open.length === 1 ? 'War frei' : 'Waren alle frei'}</button></div>` : ''}${qseg({ ...q, name: 'Heute' }, k)}<button class="btn t" data-a="urge" data-id="${q.id}">Ich habe gerade Lust darauf</button></section>`; };
+        ${qseg({ ...q, name: 'Heute' }, k)}<button class="btn t" data-a="urge" data-id="${q.id}">Ich habe gerade Lust darauf</button></section>`; };
     return page('Ablegen', '', `${qs.length ? qs.map(card).join('') : '<p style="margin-top:24px">Hier siehst du, wie lange du schon ohne etwas auskommst, zum Beispiel ohne Rauchen oder Alkohol.</p><button class="btn o" style="margin-top:20px" data-a="qnew">Etwas ablegen</button>'}`, qs.length ? '<button class="lnk" data-a="qnew">Hinzufügen</button>' : '');
   }
   const framed = () => { try { return window.top !== window; } catch { return true; } };
@@ -500,7 +500,7 @@
   const keepLate = () => { if (!late || $('#dlg').hidden) return; const d = day(late.k); if (late.a === 'h') d.asked = true; else d.askedC = true; if ($('#ln')) { late.note = $('#ln').value; d.note = late.note.trim(); } save(); };
 
   /* Ablegen */
-  const qseg = (q, k) => { const e = q.ev.find(x => x.day === k); return `<p class="lb">${esc(q.name)}${e ? ` <small>geplant: ${esc(e.what) || 'Anlass'}</small>` : ''}</p><div class="seg" style="grid-template-columns:${q.mode === 'nie' ? '1fr 1fr' : '1fr 1fr 1.35fr'}" role="group" aria-label="${esc(q.name)}, ${long(k)}">${[[1, 'Frei'], ...(q.mode === 'nie' ? [] : [['a', 'Anlass']]), ['x', 'Ausrutscher']].map(([v, t]) => `<button data-a="qset" data-id="${q.id}" data-k="${k}" data-v="${v}" aria-pressed="${q.d[k] === v}">${t}</button>`).join('')}</div>`; };
+  const qseg = (q, k) => { const e = q.ev.find(x => x.day === k), now = k === L.today(), v = L.quitDay(q, k, L.today()) || (e ? null : 1); return `<p class="lb">${esc(q.name)}${e ? ` <small>geplant: ${esc(e.what) || 'Anlass'}</small>` : ''}</p><div class="seg" style="grid-template-columns:${q.mode === 'nie' ? '1fr 1fr' : '1fr 1fr 1.35fr'}" role="group" aria-label="${esc(q.name)}, ${long(k)}">${[[1, now ? 'Bisher frei' : 'Frei'], ...(q.mode === 'nie' ? [] : [['a', 'Anlass']]), ['x', 'Ausrutscher']].map(([x, t]) => `<button data-a="qset" data-id="${q.id}" data-k="${k}" data-v="${x}" aria-pressed="${v === x}">${t}</button>`).join('')}</div>`; };
   const SMOKE = /rauch|zigar|vape|nikotin|tabak|snus|dampf/i, DRINK = /alko|trink|bier|wein|schnaps/i;
   const QIDEAS = [['Rauchen', 'nie', 'ein Glas Wasser trinken und kurz rausgehen'], ['Alkohol', 'anlass', 'ein alkoholfreies Getränk bestellen'], ['Süßes', 'anlass', 'erst ein Stück Obst essen'], ['Handy im Bett', 'nie', 'es in ein anderes Zimmer legen'], ['Nägelkauen', 'nie', 'eine Faust machen und langsam ausatmen']];
   const tel = (n, t) => `<a href="tel:${n.replace(/\s/g, '')}">${n}</a>${t}`;
@@ -516,8 +516,7 @@
     ${on ? `<div class="stats"><div><b>${s.free}</b>${s.free === 1 ? 'freier Tag' : 'freie Tage'}</div><div><b>${nie ? s.slips : s.month}</b>${nie ? 'Ausrutscher' : `${s.month === 1 ? 'Anlass' : 'Anlässe'} im ${mon}`}</div>${s.saved ? `<div class="cash"><b>${euro(s.saved)}</b>gespart</div>` : `<div><b>${s.urges}</b>mal stark geblieben</div>`}</div>
     <p class="mute" style="margin-top:14px">${!nie && q.max ? (s.month > q.max ? `Das ist mehr als die ${q.max} im Monat, die du dir vorgenommen hast.` : s.month === q.max ? `Damit ist der ${mon} verplant.` : `Du hast dir höchstens ${q.max} im Monat vorgenommen.`) : `Noch ${s.next - s.free} bis zu ${s.next} freien Tagen.`}</p>
     ${young ? help(q) : ''}<button class="btn" style="margin-top:20px" data-a="urge" data-id="${id}">Ich habe gerade Lust darauf</button>${qseg({ ...q, name: 'Heute' }, k)}
-    ${s.open.length ? `<div class="note"><p>${s.open.length === 1 ? 'Ein Tag ist' : s.open.length + ' Tage sind'} noch offen.</p><button class="btn o" data-a="qfill" data-id="${id}">${s.open.length === 1 ? 'War frei' : 'Waren alle frei'}</button></div>` : ''}
-    <p class="lb">Letzte sieben Tage</p>${qgrid(q, [6, 5, 4, 3, 2, 1, 0].map(i => L.addDays(k, -i)))}` : `<p style="margin-top:12px">Los geht es am ${long(q.from)}.</p>${young ? help(q) : ''}`}
+    <p class="lb">Letzte sieben Tage</p>${qgrid(q, [6, 5, 4, 3, 2, 1, 0].map(i => L.addDays(k, -i)))}<p class="mute" style="margin-top:8px">Die Tage zählen von allein. Tipp auf einen Tag, um ihn zu ändern.</p>` : `<p style="margin-top:12px">Los geht es am ${long(q.from)}.</p>${young ? help(q) : ''}`}
     ${tr ? `<div class="note"><p>Häufigster Auslöser: <b>${esc(tr)}</b>. Passt dein Plan dafür noch?</p></div>` : ''}
     ${nie ? '' : `<section><h3>Anlässe</h3><p class="mute">${q.what ? esc(q.what) : 'Entscheide vorher, was ein besonderer Anlass ist.'}</p>${evs.map(e => `<div class="row"><span>${esc(e.what) || 'Anlass'}<br><span class="mute">${e.day === k ? 'Heute' : long(e.day)}</span></span><button class="pill" data-a="evdel" data-id="${id}" data-k="${e.day}" aria-label="${esc(e.what) || 'Anlass'} streichen">Streichen</button></div>`).join('')}<button class="btn o" data-a="evnew" data-id="${id}">Anlass planen</button></section>`}
     ${q.why || q.plan ? `<div class="meta">${q.plan ? `<div class="row"><span>Wenn Lust kommt</span><span>${esc(q.plan)}</span></div>` : ''}${q.why ? `<div class="row"><span>Wofür</span><span>${esc(q.why)}</span></div>` : ''}</div>` : ''}
@@ -543,9 +542,11 @@
   }
   function slipDialog(id, k) {
     const q = quit(id), n = L.quitStat(q, L.today()).free, list = ['Stress', 'Langeweile', 'Gesellschaft', 'Nach dem Essen', 'Schlechte Laune', ...(SMOKE.test(q.name) ? ['Alkohol'] : []), 'Einfach so']; qctx = { id, k };
-    dialog(`<p class="mute">${esc(q.name)}, ${long(k)}</p><h2 style="margin-top:4px">Ein Ausrutscher macht nichts kaputt.</h2><p style="margin-top:12px">${n ? (n === 1 ? 'Dein freier Tag bleibt. ' : `Deine ${n} freien Tage bleiben. `) : ''}Schau kurz hin, dann geht es weiter.</p><p class="lb">Was war der Auslöser?</p><div class="chips" role="group" aria-label="Auslöser">${list.map(t => `<button data-a="qtrig" data-v="${t}" aria-pressed="${q.t[k] === t}">${t}</button>`).join('')}</div><label for="sp">Beim nächsten Mal mache ich stattdessen …</label><input id="sp" maxlength="120" value="${esc(q.plan)}" autocomplete="off"><button class="btn" style="margin-top:22px" data-a="slipok">Weiter geht’s</button>`, 'Ausrutscher');
+    dialog(`<p class="mute">${esc(q.name)}, ${long(k)}</p><h2 style="margin-top:4px">Ein Ausrutscher macht nichts kaputt.</h2><p style="margin-top:12px">${n ? (n === 1 ? 'Dein freier Tag bleibt. ' : `Deine ${n} freien Tage bleiben. `) : ''}Schau kurz hin, dann geht es weiter.</p><p class="lb">Was war der Auslöser?</p><div class="chips" role="group" aria-label="Auslöser">${list.map(t => `<button data-a="qtrig" data-v="${t}" aria-pressed="${q.t[k] === t}">${t}</button>`).join('')}</div><label for="sp">Beim nächsten Mal mache ich stattdessen …</label><input id="sp" maxlength="120" value="${esc(q.plan)}" autocomplete="off"><button class="btn" style="margin-top:22px" data-a="slipok">Weiter geht’s</button><button class="btn t" data-a="qundo">War doch kein Ausrutscher</button>`, 'Ausrutscher');
   }
   const askSlip = k => { const q = L.quitsOn(st, k).find(x => x.d[k] === 'x' && !x.t[k]); if (q) slipDialog(q.id, k); return !!q; };
+  /* Frei ist der Normalfall und braucht keinen Eintrag, außer an einem Tag mit geplantem Anlass. */
+  const setFree = (q, k) => setQuit(q, k, q.ev.some(e => e.day === k) ? 1 : null);
   const setQuit = (q, k, v) => { if (v == null) delete q.d[k]; else q.d[k] = v; if (v !== 'x') delete q.t[k]; save(); };
 
   /* Pause */
@@ -709,16 +710,15 @@
       save(); render(); quitDialog(q.id); toast('Gespeichert');
     },
     qstop() { const q = quit(qf.id), k = L.today(); if (q.from > k) st.quit = st.quit.filter(x => x !== q); else q.to = q.d[k] ? L.addDays(k, 1) : k; if (q.to === q.from) st.quit = st.quit.filter(x => x !== q); save(); shut(); render(); toast('Beendet'); },
-    qset(b) { const { id, k } = b.dataset, v = b.dataset.v === '1' ? 1 : b.dataset.v, q = quit(id), on = q.d[k] !== v; setQuit(q, k, on ? v : null);
+    qset(b) { const { id, k } = b.dataset, v = b.dataset.v, q = quit(id), on = v !== '1' && q.d[k] !== v; if (on) setQuit(q, k, v); else setFree(q, k);
       if ($('#dlg').hidden) { render(); if (on && v === 'x') slipDialog(id, k); return; }
-      if (!qopen && !qctx) { press(b, on); return render(); } render(); if (on && v === 'x') return slipDialog(id, k); if (qopen) return quitDialog(qopen); shut(); },
+      if (late) { keepLate(); render(); return lateDialog(late.k); } render(); if (on && v === 'x') return slipDialog(id, k); if (qopen) return quitDialog(qopen); shut(); },
     qday(b) { const q = quit(b.dataset.id), k = b.dataset.k; qctx = { id: q.id, k }; dialog(`<h2 style="margin-bottom:6px">${long(k)}</h2>${qseg(q, k)}<button class="btn t" style="margin-top:18px" data-a="${qopen ? 'qopen' : 'shut'}" data-id="${q.id}">Zurück</button>`, 'Tag eintragen'); },
-    qfill(b) { const q = quit(b.dataset.id); L.quitStat(q, L.today()).open.forEach(k => q.d[k] = 1); save(); render(); if (!$('#dlg').hidden) quitDialog(q.id); },
     evnew(b) { const k = L.today(); dialog(`<h2>Anlass planen</h2><p style="margin-top:10px">Vorher entscheiden ist leichter als mittendrin.</p><label for="ew">Was ist der Anlass?</label><input id="ew" maxlength="60" placeholder="Geburtstag" autocomplete="off"><label for="ed">Wann?</label><input id="ed" type="date" min="${k}" value="${k}"><button class="btn" style="margin-top:22px" data-a="evsave" data-id="${b.dataset.id}">Festlegen</button><button class="btn t" data-a="qopen" data-id="${b.dataset.id}">Zurück</button>`, 'Anlass planen'); },
     evsave(b) { const q = quit(b.dataset.id), d = $('#ed').value; if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < L.today()) return toast('Wähl einen Tag ab heute'); q.ev = q.ev.filter(e => e.day !== d); q.ev.push({ day: d, what: $('#ew').value.trim() }); save(); render(); quitDialog(q.id); const n = L.monthEvents(q, d.slice(0, 7)); toast(q.max && n > q.max ? `Das wäre Nummer ${n} im ${date(d, { month: 'long' })}` : 'Steht fest'); },
     evdel(b) { const q = quit(b.dataset.id); q.ev = q.ev.filter(e => e.day !== b.dataset.k); save(); render(); quitDialog(q.id); },
     urge(b) { urgeDialog(b.dataset.id); },
-    qtick(b) { const q = quit(b.dataset.id), k = L.today(); setQuit(q, k, q.d[k] ? null : 1); render(); },
+    qundo() { const { id, k } = qctx; setFree(quit(id), k); shut(); render(); if (!askSlip(k)) toast('Zurückgenommen'); },
     urgeok(b) { const q = quit(b.dataset.id), k = L.today(); q.w[k] = (q.w[k] || 0) + 1; save(); shut(); render(); toast('Stark. Leg mich wieder weg'); },
     urgeno(b) { const q = quit(b.dataset.id), k = L.today(); setQuit(q, k, 'x'); render(); qopen = null; slipDialog(q.id, k); },
     qtrig(b) { const q = quit(qctx.id); if (q.t[qctx.k] === b.dataset.v) { delete q.t[qctx.k]; press(b, false); } else { q.t[qctx.k] = b.dataset.v; press(b); } save(); },
