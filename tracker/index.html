@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Habit-Tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="description" content="Gewohnheiten abhaken, Dauern festhalten und rauchfreie Tage zählen.">
+<meta name="theme-color" content="#0d181f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="note" role="status"></div>
+<main id="app" tabindex="-1"><h1>Heute</h1><p class="mute">Deine Habits werden geladen.</p></main>
+<div id="bar"></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><p>Alle Einträge dazu werden gelöscht. Das lässt sich nicht rückgängig machen.</p><button class="cta" id="yes">Endgültig löschen</button><button class="cta" id="no">Abbrechen</button></dialog>
+<dialog id="time" aria-labelledby="eh"><h2 id="eh"></h2><p id="ed" class="white" style="margin:2px 0 16px"></p><form id="tf" novalidate style="gap:0">
+<label for="hours">Stunden</label><div class="set"><button type="button" data-add="-60" aria-label="Eine Stunde weniger">−</button><input id="hours" inputmode="numeric" maxlength="2" autocomplete="off"><button type="button" data-add="60" aria-label="Eine Stunde mehr">+</button></div>
+<label for="mins">Minuten</label><div class="set"><button type="button" data-add="-15" aria-label="15 Minuten weniger">−</button><input id="mins" inputmode="numeric" maxlength="2" autocomplete="off"><button type="button" data-add="15" aria-label="15 Minuten mehr">+</button></div>
+<p id="eerr" role="alert"></p><button class="cta">Speichern</button><button type="button" class="cta" id="tno">Abbrechen</button><button type="button" id="gone">Eintrag entfernen</button></form></dialog>
+<script src="store.js"></script>
+<script src="logic.js"></script>
+<script src="facts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

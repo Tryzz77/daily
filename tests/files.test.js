@@ -10,3 +10,12 @@ test('Alles, was die Seite lädt, liegt im Zwischenspeicher', () => {
   const used = [...read('index.html').matchAll(/(?:src|href)="([^"]+)"/g), ...read('style.css').matchAll(/url\(([^)]+)\)/g)].map(m => m[1]);
   for (const f of used) assert.ok(files.includes(f), f);
 });
+
+test('Tracker: eigener Zwischenspeicher, passend zur Version und vollständig', () => {
+  const t = f => read('tracker/' + f), tsw = t('sw.js');
+  assert.equal(/const CACHE = 'eingebaut-tracker-([\d.]+)'/.exec(tsw)[1], /const VERSION = '([\d.]+)'/.exec(t('app.js'))[1]);
+  const files = [...tsw.split('const FILES = [')[1].split(']')[0].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(__dirname, '..', 'tracker', f)), f);
+  const used = [...t('index.html').matchAll(/(?:src|href)="([^"#]+)"/g), ...t('style.css').matchAll(/url\(([^)]+)\)/g)].map(m => m[1]);
+  for (const f of used) assert.ok(f.startsWith('../') ? fs.existsSync(path.join(__dirname, '..', 'tracker', f)) : files.includes(f), f);
+});
