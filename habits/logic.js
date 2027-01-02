@@ -108,20 +108,24 @@ const PRE = [
   [/fast ?food/i, 'ohne Fast Food', 'Fast Food gegessen'],
   [/nägel/i, 'ohne Nägelkauen', 'Nägel gekaut']];
 const words = name => { const p = PRE.find(p => p[0].test(name)); return p ? { label: p[1], past: p[2] } : { label: name ? 'ohne ' + name : '', past: 'nachgegeben' }; };
-// Was heute noch offen ist, zum Abhaken zuerst. Ein erreichtes Wochenziel ist nicht mehr offen.
-const openToday = (list, now = today()) => [...list.filter(h => h.kind === 'do' && !marked(h, now) && !(weekly(h) && weeks(h, now).done >= h.goal)), ...list.filter(h => h.kind === 'time' && minutes(h, now) === null)];
+const PARTS = { morgens: 'Morgens', mittags: 'Mittags', abends: 'Abends' };
+const partNow = (h = new Date().getHours()) => h >= 4 && h < 11 ? 'morgens' : h >= 11 && h < 17 ? 'mittags' : 'abends';
+// Was heute noch offen ist, die aktuelle Tageszeit zuerst, darin zum Abhaken zuerst. Ein erreichtes Wochenziel ist nicht mehr offen.
+const openToday = (list, now = today(), part = partNow()) => { const ps = Object.keys(PARTS), at = h => ps.includes(h.part) ? (ps.indexOf(h.part) - ps.indexOf(part) + 3) % 3 : 3; return openList(list, now).sort((a, b) => at(a) - at(b)); };
+const openList = (list, now) => [...list.filter(h => h.kind === 'do' && !marked(h, now) && !(weekly(h) && weeks(h, now).done >= h.goal)), ...list.filter(h => h.kind === 'time' && minutes(h, now) === null)];
 // Ein Habit in der Woche von from bis to, für den Rückblick am Sonntag
 function weekOf(h, from, to, now = today()) {
   const ks = Array.from({ length: 7 }, (_, i) => shift(from, i)), upto = to < now ? to : now, first = firstDay(h);
   return { h, days: ks.map(k => state(h, k, now, first)), run: streaks(h, upto).cur, done: ks.filter(k => marked(h, k)).length, avg: timeStats(ks.map(k => minutes(h, k))).avg };
 }
 // Übersetzt die früheren Habits aus Daily. Gibt es den Namen schon, kommen nur fehlende Tage dazu.
+const OLDPART = { morgen: 'morgens', tag: 'mittags', abend: 'abends' };
 function fromDaily(st, have, now = today()) {
   const out = {}, low = x => x.trim().slice(0, 40).toLowerCase(), same = (n, kind) => Object.entries(have).find(([, h]) => h.kind === kind && low(h.name) === low(n)); let n = Date.now();
   for (const h of st.habits.filter(h => !h.to)) {
     const days = {}, ids = st.habits.filter(x => low(x.name) === low(h.name)).map(x => x.id), plan = (h.plan || []).filter(p => p.from <= now).pop(), old = same(h.name, 'do');
     for (const k in st.days) if (ids.some(id => st.days[k].h?.[id])) days[k] = 1;
-    out[old ? old[0] : h.id] = old ? { ...old[1], days: { ...days, ...old[1].days } } : { kind: 'do', name: h.name.slice(0, 40), start: h.from, n: n++, goal: plan?.d?.length || plan?.n || 7, days };
+    out[old ? old[0] : h.id] = old ? { ...old[1], days: { ...days, ...old[1].days } } : { kind: 'do', name: h.name.slice(0, 40), start: h.from, n: n++, goal: plan?.d?.length || plan?.n || 7, part: OLDPART[h.group], days };
   }
   for (const q of (st.quit || []).filter(q => !q.to)) {
     if (q.from > now || same(q.name, 'not')) continue;
@@ -132,4 +136,4 @@ function fromDaily(st, have, now = today()) {
   }
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { openToday, weekOf, fromDaily, weekly, weeks, freeDays, saved, causes, minutes, monthMinutes, timeStats, hm, scale, state, monthDays, yearStats, streaks, lastRelapse, shift, firstDay };
+if (typeof module !== 'undefined') module.exports = { partNow, openToday, weekOf, fromDaily, weekly, weeks, freeDays, saved, causes, minutes, monthMinutes, timeStats, hm, scale, state, monthDays, yearStats, streaks, lastRelapse, shift, firstDay };

@@ -43,3 +43,9 @@ test('Offen sind nur Haken und Dauern, kein erreichtes Wochenziel', () => {
   assert.deepEqual(g.openToday(l, now).map(x => x.id), ['a', 't']);
   const w = g.weekOf(h('a', { days: { '2027-06-16': 1, '2027-06-17': 1 } }), '2027-06-14', '2027-06-20', now); assert.deepEqual(w.days, [0, 0, 1, 1, 2, -1, -1]); assert.equal(w.run, 2); assert.equal(w.done, 2);
 });
+test('Tageszeit: bleibt gespeichert, zieht mit um und bestimmt, was zuerst dran ist', () => {
+  const h = (id, part) => ({ id, name: id, kind: 'do', start: '2027-06-01', days: {}, part }), l = [h('o'), h('a', 'abends'), h('m', 'morgens'), h('t', 'mittags')];
+  assert.deepEqual(g.openToday(l, now, 'mittags').map(x => x.id), ['t', 'a', 'm', 'o']); assert.deepEqual([3, 4, 11, 17].map(g.partNow), ['abends', 'morgens', 'mittags', 'abends']);
+  const c = store.clean({ v: 1, habits: { a: l[1], b: { ...l[2], part: 'quatsch' } } }); assert.equal(c.a.part, 'abends'); assert.ok(!('part' in c.b));
+  const st = { habits: [{ id: 'x', name: 'Lesen', from: now, to: null, group: 'tag' }], quit: [], days: {} }; assert.equal(g.fromDaily(st, {}, now).x.part, 'mittags');
+});
