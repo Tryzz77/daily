@@ -80,7 +80,7 @@ function putEntry(n) {
 }
 
 /* ---------- Bausteine ---------- */
-const spark = a => { const { top } = scale(Math.max(...a, 0)); return `<div class="spark" aria-hidden="true">${a.map(v => `<i style="height:${v === null ? 4 : Math.max(4, v / top * 64)}px" ${v === null ? 'class="no"' : ''}></i>`).join('')}</div>`; };
+const spark = a => { const H = 36, { top } = scale(Math.max(...a, 0)); return `<div class="spark" aria-hidden="true">${a.map(v => `<i style="height:${v === null ? 4 : Math.max(4, v / top * H)}px" ${v === null ? 'class="no"' : ''}></i>`).join('')}</div>`; };
 const pickText = (h, k) => { const v = minutes(h, k); return `${DAY.format(parse(k))}: ${v === null ? 'kein Eintrag' : hm(v) + ' Std.'}`; };
 function chart(h, y, m, s) {
   const a = monthMinutes(h, y, m), { top, ticks } = scale(s.max || 60), unit = top < 180 ? t => t : t => t / 60, at = v => v / top * 100;
@@ -193,14 +193,16 @@ function home() {
   }
   if (rest.length) out += `<div class="grid">${rest.map(h => { const c = streaks(h).cur; return `<a class="card small${String(c).length > 2 ? ' tall' : ''}" href="#habit-${h.id}"><span class="num">${big(c)}</span><span>${T(c)}<br>${esc(h.label)}</span>${info(h, 24)}</a>`; }).join('')}</div>`;
   out += nots.map(healNews).join('');
-  if (dos.length) out += `<div class="grid habits">${dos.map(h => {
-    const a = monthDays(h, y, m);
-    return `<section class="card habit"><div class="row"><h2><a href="#habit-${h.id}">${esc(h.name)}</a></h2>${tick(h)}</div>${monthDots(a)}${weekly(h) ? `<small style="margin:0">${weeks(h).done} von ${h.goal} diese Woche</small>` : ''}<div class="row" style="align-items:flex-end"><div><div class="num">${big(count(a, 1))}</div><small>im ${MON[m].length > 6 ? SHORT[m] + '.' : MON[m]}</small></div><div style="text-align:right"><b>${yearStats(h, y).good}</b><small>im Jahr</small></div></div></section>`;
-  }).join('')}</div>`;
-  if (times.length) out += `<div class="grid wide">${times.map(h => {
-    const a = monthMinutes(h, y, m), v = minutes(h, today()), s = timeStats(a);
-    return `<section class="card habit"><div class="row"><h2><a href="#habit-${h.id}">${esc(h.name)}</a></h2><button class="pill ${v === null ? '' : 'on'}" data-entry="${h.id}" data-day="${today()}" aria-label="${esc(h.name)} heute ${v === null ? 'eintragen' : hm(v) + ' Stunden, ändern'}">${v === null ? 'Eintragen' : hm(v)}</button></div>${spark(a)}<div class="row" style="align-items:flex-end"><div><div class="num">${big(hm(s.avg))}</div><small>Std. im Schnitt im ${MON[m]}</small></div><div style="text-align:right"><b>${hm(timeStats(yearMinutes(h, y).flat()).avg)}</b><small>im Jahr</small></div></div></section>`;
-  }).join('')}</div>`;
+  const list = [...dos, ...times], mon = MON[m].length > 6 ? SHORT[m] + '.' : MON[m];
+  const card = (h, brief) => {
+    const link = `<h2><a href="#habit-${h.id}">${esc(h.name)}</a></h2>`, foot = (n, a, b) => `<div class="sum"><span class="num">${big(n)}</span><small>${a}<br>${b}</small></div>`;
+    if (h.kind === 'do') { const a = monthDays(h, y, m); return `<div class="row">${link}${tick(h)}</div>${brief ? '' : `${monthDots(a)}${foot(count(a, 1), `im ${mon}`, weekly(h) ? `Woche: ${weeks(h).done} von ${h.goal}` : `${yearStats(h, y).good} im Jahr`)}`}`; }
+    const a = monthMinutes(h, y, m), v = minutes(h, today());
+    return `<div class="row">${link}<button class="pill ${v === null ? '' : 'on'}" data-entry="${h.id}" data-day="${today()}" aria-label="${esc(h.name)} heute ${v === null ? 'eintragen' : hm(v) + ' Stunden, ändern'}">${v === null ? ic('plus', 18) : hm(v)}</button></div>${brief ? '' : `${spark(a)}${foot(hm(timeStats(a).avg), 'Std. im', 'Schnitt')}`}`;
+  };
+  for (const p in PARTS) { const l = list.filter(h => h.part === p); if (l.length) out += `<h2 class="part">${PARTS[p]}</h2><div class="grid">${l.map(h => `<section class="card habit">${card(h)}</section>`).join('')}</div>`; }
+  const open = list.filter(h => !PARTS[h.part]);
+  if (open.length) out += `<h2 class="part">Noch ohne Tageszeit</h2><p class="mute mid">Tippe an, wann du sie machst. Ändern geht jederzeit.</p><div class="grid">${open.map(h => `<section class="card habit wide">${card(h, true)}<div class="when">${Object.entries(PARTS).map(([p, t]) => `<button data-part="${p}" data-id="${h.id}" aria-label="${esc(h.name)}: ${t}">${t}</button>`).join('')}</div></section>`).join('')}</div>`;
   return out + foot;
 }
 function detail(h) {
@@ -248,7 +250,7 @@ function stats() {
   }).join('');
 }
 function form(h) {
-  const d = draft ||= h ? { kind: h.kind, name: h.name, label: h.label || '', start: h.start, own: true, goal: h.goal || 7, cost: h.cost ? String(h.cost).replace('.', ',') : '', why: h.why || '' } : { kind: 'do', name: '', label: '', start: today(), own: false, goal: 7, cost: '', why: '' };
+  const d = draft ||= h ? { kind: h.kind, name: h.name, label: h.label || '', start: h.start, own: true, goal: h.goal || 7, part: h.part || '', cost: h.cost ? String(h.cost).replace('.', ',') : '', why: h.why || '' } : { kind: 'do', name: '', label: '', start: today(), own: false, goal: 7, part: 'morgens', cost: '', why: '' };
   return `${h ? bar('Ändern', '', ['habit-' + h.id, h.name]) : bar('Neuer Habit')}<form id="f" novalidate>
 ${h ? '' : `<fieldset class="seg"><legend class="mute" style="margin-bottom:10px">Was hast du vor?</legend><label><input type="radio" name="kind" id="k1" value="do" ${d.kind === 'do' ? 'checked' : ''}><span>Öfter tun<small>Du hakst ab, wenn du es geschafft hast.</small></span></label><label><input type="radio" name="kind" id="k2" value="not" ${d.kind === 'not' ? 'checked' : ''}><span>Verzichten<small>Die Tage zählen von selbst weiter.</small></span></label><label><input type="radio" name="kind" id="k3" value="time" ${d.kind === 'time' ? 'checked' : ''}><span>Dauer festhalten<small>Du trägst Stunden und Minuten ein und siehst sie im Diagramm.</small></span></label></fieldset>`}
 <div><label for="name">Name</label><input type="text" id="name" maxlength="40" autocomplete="off" value="${esc(d.name)}" aria-describedby="err">${h ? '' : `<div class="chips" id="ideas"></div>`}</div>
@@ -256,13 +258,14 @@ ${h ? '' : `<fieldset class="seg"><legend class="mute" style="margin-bottom:10px
 <div class="only"><label for="start">Erster freier Tag</label><input type="date" id="start" max="${today()}" value="${esc(d.start)}"><p class="hint">Liegt er in der Vergangenheit, zählen die Tage seitdem mit.</p></div>
 <div class="only"><label for="cost">Ausgaben pro Tag in Euro (freiwillig)</label><input type="text" id="cost" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(d.cost)}" placeholder="8,50"><p class="hint">Im Durchschnitt. Daraus berechnet die App, wie viel du gespart hast.</p></div>
 <div class="only"><label for="why">Dein Grund (freiwillig)</label><textarea id="why" maxlength="140" rows="2" placeholder="Ich will wieder ohne Pause die Treppe hochkommen.">${esc(d.why)}</textarea><p class="hint">Er erscheint regelmäßig, wenn du dieses Habit öffnest.</p></div>
-<fieldset class="often"><legend>Wie oft pro Woche?</legend><div>${[1, 2, 3, 4, 5, 6, 7].map(n => `<label><input type="radio" name="goal" value="${n}" ${+(d.goal || 7) === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div><p class="hint" id="oft"></p></fieldset>
+<fieldset class="often day"><legend>Wann am Tag?</legend><div>${Object.entries(PARTS).map(([p, t]) => `<label><input type="radio" name="part" value="${p}" ${(d.part || (h ? '' : 'morgens')) === p ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>
+<fieldset class="often week"><legend>Wie oft pro Woche?</legend><div>${[1, 2, 3, 4, 5, 6, 7].map(n => `<label><input type="radio" name="goal" value="${n}" ${+(d.goal || 7) === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div><p class="hint" id="oft"></p></fieldset>
 <p id="err" role="alert"></p><div style="display:grid;gap:10px"><button class="cta">${h ? 'Änderungen speichern' : 'Habit anlegen'}</button>${h ? `<a class="cta line" href="#habit-${h.id}">Abbrechen</a><button type="button" class="cta" id="del" style="background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px">Habit löschen</button>` : ''}</div></form>`;
 }
 function wireForm(h) {
   const f = $('#f'), sync = () => {
     f.querySelectorAll('.only').forEach(e => e.hidden = draft.kind !== 'not');
-    $('.often').hidden = draft.kind !== 'do';
+    $('.week').hidden = draft.kind !== 'do'; $('.day').hidden = draft.kind === 'not';
     $('#oft').textContent = +(draft.goal || 7) === 7 ? 'Jeden Tag.' : 'Tage ohne Haken zählen als Ruhetage und nicht als verpasst.';
     const i = $('#ideas'); if (i) i.innerHTML = IDEAS[draft.kind].map(n => `<button type="button">${n}</button>`).join('');
   };
@@ -270,7 +273,7 @@ function wireForm(h) {
   sync();
   f.oninput = e => {
     const t = e.target;
-    if (t.name === 'kind') { draft.kind = t.value; sync(); } else if (t.name === 'goal') { draft.goal = +t.value; sync(); } else draft[t.id] = t.value;
+    if (t.name === 'kind') { draft.kind = t.value; sync(); } else if (t.name === 'goal') { draft.goal = +t.value; sync(); } else if (t.name === 'part') draft.part = t.value; else draft[t.id] = t.value;
     if (t.id === 'name') named();
     if (t.id === 'label') draft.own = true;
     $('#err').textContent = '';
@@ -287,6 +290,7 @@ function wireForm(h) {
     if (not && cost && !/^\d{1,4}([.,]\d{1,2})?$/.test(cost)) return bad('Gib die Ausgaben als Betrag ein, zum Beispiel 8,50.', '#cost');
     const body = { name }, why = (draft.why || '').trim().replace(/\s+/g, ' ');
     if (draft.kind === 'do') body.goal = draft.goal || 7;
+    if (!not && (draft.part || !h)) body.part = draft.part || 'morgens';
     if (not) Object.assign(body, { label: draft.label.trim() || words(name).label, start: draft.start, past: h && h.name === name ? h.past : words(name).past, cost: +cost.replace(',', '.') || 0, why });
     if (h && not && why && why !== h.why) countOpen(h.id, -1);
     if (h) { save(() => store.doc(h.id).update(body)); draft = null; go('habit-' + h.id); }
@@ -362,7 +366,8 @@ function wire() {
       const old = h.causes?.[d.slip] || null, v = old === d.cause ? null : d.cause, put = v => save(() => store.doc(h.id).update({ causes: { [d.slip]: v } }));
       causeDay = d.slip; put(v); toast(v ? `Auslöser: ${v}` : 'Auslöser entfernt', () => put(old));
     }
-    else if (d.pick) pick(b);
+    else if (d.part) { const h = find(d.id); save(() => store.doc(h.id).update({ part: d.part })); toast(`${h.name}: ${PARTS[d.part]}`); }
+  else if (d.pick) pick(b);
     else if (d.month) { const x = new Date(month[0], month[1] + +d.month, 1); month = [x.getFullYear(), x.getMonth()]; render(); }
     else if (d.year) { year += +d.year; render(); }
     else if (d.idea) { const n = b.textContent; draft = { kind: d.idea, name: n, label: words(n).label, start: today(), own: false, keep: true }; go('neu'); }
@@ -372,7 +377,8 @@ function wire() {
   const newDay = () => { if (!document.hidden && lastDay !== today()) { lastDay = today(); render(); } };
   document.addEventListener('visibilitychange', newDay); setInterval(newDay, 30000);
 }
-const read = s => s.docs.map(d => ({ ...d.data(), id: d.id })).filter(h => h.name && h.start).sort((a, b) => (a.n || 0) - (b.n || 0));
+// Ohne eigene Angabe gilt die Tageszeit, die der Habit früher in Daily hatte.
+const read = s => s.docs.map(d => { const h = d.data(); return { ...h, id: d.id, ...(h.part || h.kind === 'not' ? {} : { part: OLDPART[daily.group(h.name)] }) }; }).filter(h => h.name && h.start).sort((a, b) => (a.n || 0) - (b.n || 0));
 const find = id => habits.find(h => h.id === id);
 return {
   // Hängt den Bereich in host ein. Er bleibt dort stehen und wird nur ein- und ausgeblendet.
@@ -386,7 +392,7 @@ return {
   text: h => `${streaks(h).cur} ${T(streaks(h).cur)} ${h.label}`,
   toggle(id) { toggle(find(id), today()); }, entry(id) { openEntry(find(id), today()); },
   week: (from, to) => habits.filter(h => firstDay(h) <= to).map(h => weekOf(h, from, to)), saved, freeDays, hm, T,
-  add: list => list.forEach(([name, goal], i) => save(() => store.doc().set({ kind: 'do', name, goal: goal || 7, start: today(), n: Date.now() + i, days: {} }))),
+  add: list => list.forEach(([name, part, goal], i) => save(() => store.doc().set({ kind: 'do', name, goal: goal || 7, part, start: today(), n: Date.now() + i, days: {} }))),
   // Frühere Habits aus Daily. take gibt { n, undo } zurück.
   adopt: st => store.take({ v: 1, habits: fromDaily(st, Object.fromEntries(habits.map(h => [h.id, h]))) }),
   data: () => ({ v: 1, habits: Object.fromEntries(habits.map(({ id, ...h }) => [id, h])) }), check: store.clean, take: store.take, replace: store.replace

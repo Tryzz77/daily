@@ -1,6 +1,7 @@
 /* Bereich Habits im Schattenbaum. Farben wie in Daily (../style.css), --sat kommt von dort. Gold steht für Geschafftes und für die Stelle, an der man ist. */
 [hidden]{display:none!important}
-:host{display:block;--bg:#17242b;--bar:#0d181f;--ink:#f4f6f5;--gold:#ffc97e;--red:#ff9a8a;--card:#20313a;--mute:#a9b8be;--miss:#637a85;--off:#354a55}
+/* isolation: Nichts aus diesem Bereich darf über der Leiste von Daily liegen. */
+:host{display:block;isolation:isolate;--bg:#17242b;--bar:#0d181f;--ink:#f4f6f5;--gold:#ffc97e;--red:#ff9a8a;--card:#20313a;--mute:#a9b8be;--miss:#637a85;--off:#354a55}
 *{box-sizing:border-box;min-width:0}
 main:focus{outline:0}
 a{color:inherit;text-decoration:none}
@@ -29,13 +30,17 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;strok
 .small{display:flex;align-items:center;gap:8px;padding:12px 14px;min-height:68px;border-radius:24px;font-size:14px;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
 .small.tall{flex-direction:column;align-items:flex-start;justify-content:center;padding:16px}
 .small .num{font-size:44px;flex:none}
-.habit{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
-.habit h2{overflow-wrap:anywhere;hyphens:auto}
-.habit h2 a::after{content:'';position:absolute;inset:0;border-radius:28px}
-.habit .row:first-child{min-height:44px;gap:6px;margin-right:-4px}.habit h2{font-size:16px;letter-spacing:-.2px}
-.habit .num{font-size:46px}.habit .row:last-child{gap:4px}
-.habit small{display:block;font-size:14px;margin-top:6px;color:var(--mute)}
-.habit b{display:block;font-size:20px;line-height:1;font-weight:500}
+/* Felder der Habits, geordnet nach Tageszeit */
+.part{text-align:center;font-size:22px;font-weight:300;letter-spacing:-.01em;margin-top:18px}.mid{text-align:center;margin-top:-4px;font-size:15px}
+.habit{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:12px;border-radius:22px}
+.habit .row{min-height:38px;gap:6px}.habit h2{font-size:15px;letter-spacing:-.2px;overflow-wrap:anywhere;hyphens:auto}
+.habit h2 a::after{content:'';position:absolute;inset:0;border-radius:22px}
+.habit .month{gap:3px;grid-template-columns:repeat(16,1fr)}
+.sum{display:flex;align-items:center;gap:9px}.sum .num{font-size:34px}.sum small{font-size:13px;line-height:1.25;color:var(--mute)}
+.habit .pill{height:36px;padding:0 10px;font-size:15px}.habit .tick{width:36px;height:36px}
+.habit .tick::after,.habit .pill::after{content:'';position:absolute;inset:-7px}
+.wide{grid-column:1/-1}.when{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.when button{min-height:44px;border-radius:22px;background:var(--off);font-size:15px;font-weight:500}
+.day div{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .tick{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;flex:none}
 .tick[aria-pressed=true]{border-color:var(--gold);background:var(--gold);color:var(--bg)}
 .tick[aria-pressed=false] svg{display:none}
@@ -122,7 +127,7 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;strok
 .stat p{font-weight:500;font-size:15px;line-height:1.25;margin-top:10px;overflow-wrap:anywhere}
 .cta{height:54px;border-radius:27px;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px;width:100%;background:var(--ink);color:var(--bg);text-align:center;line-height:1.1}
 .cta.line{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
-.spark{display:flex;align-items:flex-end;gap:2px;height:64px}
+.spark{display:flex;align-items:flex-end;gap:2px;height:36px}
 .spark i{flex:1;border-radius:3px 3px 0 0;background:var(--gold)}.spark .no{background:var(--off);border-radius:2px}
 .pill{position:relative;z-index:1;height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);font-weight:600;flex:none}
 .pill.on{border-color:var(--gold);background:var(--gold);color:var(--bg)}
@@ -145,7 +150,6 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;strok
 .avgs div{display:grid;grid-template-columns:30px minmax(0,1fr) 42px;gap:8px;align-items:center}
 .avgs p{height:8px}.avgs i{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--gold)}
 .avgs span{color:var(--mute)}.avgs b{text-align:right;font-weight:600}
-.wide{grid-template-columns:minmax(0,1fr)}
 .seg label:nth-of-type(3){grid-column:1/-1}
 #eerr{margin:0;font-weight:600;font-size:15px}
 #gone{display:block;width:100%;height:48px;margin-top:4px;font-weight:600;text-decoration:underline;text-underline-offset:4px}

@@ -22,6 +22,7 @@ const localStore = (() => {
       const pairs = (o, ok) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => day.test(k) && ok(v)));
       const x = out[id] = { kind: h.kind, name: text(h.name, 40), start: h.start, n: +h.n || 0, days: pairs(h.days, v => v === null || (Number.isInteger(v) && v >= 0 && v <= 1440)) };
       if (h.kind === 'not') Object.assign(x, { label: text(h.label, 60), past: text(h.past, 60), cost: h.cost > 0 && h.cost < 1e4 ? +h.cost : 0, why: text(h.why, 140), causes: pairs(h.causes, v => v === null || (typeof v === 'string' && v.length <= 40)) });
+      if (h.kind !== 'not' && ['morgens', 'mittags', 'abends'].includes(h.part)) x.part = h.part; // Tageszeit
       if (h.kind === 'do' && Number.isInteger(h.goal) && h.goal >= 1 && h.goal <= 7) x.goal = h.goal;
     }
     return out;
