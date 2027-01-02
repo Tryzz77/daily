@@ -2,7 +2,8 @@
 const pad = n => String(n).padStart(2, '0');
 const key = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const dateKey = d => key(d.getFullYear(), d.getMonth(), d.getDate());
-const today = () => dateKey(new Date());
+// In Daily endet ein Tag erst um 4 Uhr morgens.
+const today = () => typeof Logic === 'undefined' ? dateKey(new Date()) : Logic.today();
 const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
 const shift = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return dateKey(d); };
 const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
@@ -98,4 +99,37 @@ function scale(max) {
   const step = [15, 30, 60, 120, 180, 240, 360].find(s => max / s <= 5) || 360, top = Math.max(1, Math.ceil(max / step)) * step;
   return { top, ticks: Array.from({ length: top / step + 1 }, (_, i) => i * step) };
 }
-if (typeof module !== 'undefined') module.exports = { weekly, weeks, freeDays, saved, causes, minutes, monthMinutes, timeStats, hm, scale, state, monthDays, yearStats, streaks, lastRelapse, shift, firstDay };
+// Erkennt typische Verzicht-Habits und formuliert passend.
+const PRE = [
+  [/rauch|zigar|vape|nikotin/i, 'rauchfrei', 'geraucht'],
+  [/alkohol|bier|wein\b/i, 'ohne Alkohol', 'Alkohol getrunken'],
+  [/zucker|süß/i, 'ohne Zucker', 'Zucker gegessen'],
+  [/social|insta|tiktok/i, 'ohne Social Media', 'Social Media genutzt'],
+  [/fast ?food/i, 'ohne Fast Food', 'Fast Food gegessen'],
+  [/nägel/i, 'ohne Nägelkauen', 'Nägel gekaut']];
+const words = name => { const p = PRE.find(p => p[0].test(name)); return p ? { label: p[1], past: p[2] } : { label: name ? 'ohne ' + name : '', past: 'nachgegeben' }; };
+// Was heute noch offen ist, zum Abhaken zuerst. Ein erreichtes Wochenziel ist nicht mehr offen.
+const openToday = (list, now = today()) => [...list.filter(h => h.kind === 'do' && !marked(h, now) && !(weekly(h) && weeks(h, now).done >= h.goal)), ...list.filter(h => h.kind === 'time' && minutes(h, now) === null)];
+// Ein Habit in der Woche von from bis to, für den Rückblick am Sonntag
+function weekOf(h, from, to, now = today()) {
+  const ks = Array.from({ length: 7 }, (_, i) => shift(from, i)), upto = to < now ? to : now, first = firstDay(h);
+  return { h, days: ks.map(k => state(h, k, now, first)), run: streaks(h, upto).cur, done: ks.filter(k => marked(h, k)).length, avg: timeStats(ks.map(k => minutes(h, k))).avg };
+}
+// Übersetzt die früheren Habits aus Daily. Gibt es den Namen schon, kommen nur fehlende Tage dazu.
+function fromDaily(st, have, now = today()) {
+  const out = {}, low = x => x.trim().slice(0, 40).toLowerCase(), same = (n, kind) => Object.entries(have).find(([, h]) => h.kind === kind && low(h.name) === low(n)); let n = Date.now();
+  for (const h of st.habits.filter(h => !h.to)) {
+    const days = {}, ids = st.habits.filter(x => low(x.name) === low(h.name)).map(x => x.id), plan = (h.plan || []).filter(p => p.from <= now).pop(), old = same(h.name, 'do');
+    for (const k in st.days) if (ids.some(id => st.days[k].h?.[id])) days[k] = 1;
+    out[old ? old[0] : h.id] = old ? { ...old[1], days: { ...days, ...old[1].days } } : { kind: 'do', name: h.name.slice(0, 40), start: h.from, n: n++, goal: plan?.d?.length || plan?.n || 7, days };
+  }
+  for (const q of (st.quit || []).filter(q => !q.to)) {
+    if (q.from > now || same(q.name, 'not')) continue;
+    const days = {}, causes = {}, w = words(q.name);
+    // Auch ein geplanter Anlass unterbricht die Serie, so wie bisher in Daily.
+    for (let k = q.from; k <= now; k = shift(k, 1)) { const v = q.d[k] || (k < now && q.ev.some(e => e.day === k) ? 'a' : 1); if (v !== 1) { days[k] = 1; const c = q.t?.[k] || (v === 'a' ? 'Feier' : ''); if (c) causes[k] = c; } }
+    out[q.id] = { kind: 'not', name: q.name.slice(0, 40), start: q.from, n: n++, ...w, cost: (q.cost || 0) / 100, why: (q.why || '').slice(0, 140), days, causes };
+  }
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { openToday, weekOf, fromDaily, weekly, weeks, freeDays, saved, causes, minutes, monthMinutes, timeStats, hm, scale, state, monthDays, yearStats, streaks, lastRelapse, shift, firstDay };

@@ -405,7 +405,7 @@
     if (!raw || typeof raw !== 'object' || raw.v !== 1 || !Array.isArray(raw.habits) || !raw.days || typeof raw.days !== 'object') throw new Error('Das ist keine Sicherung von Daily.');
     const D = /^\d{4}-\d\d-\d\d$/, ID = /^[a-z0-9-]{1,40}$/i, s = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
     const st = empty();
-    st.ready = !!raw.ready;
+    st.ready = !!raw.ready; if (raw.moved === 'ja' || raw.moved === 'nein') st.moved = raw.moved; // frühere Habits umgezogen?
     st.habits = raw.habits.filter(h => h && ID.test(h.id) && s(h.name, 60).trim()).map(h => ({
       id: h.id, name: s(h.name, 60), anchor: s(h.anchor, 60), mini: s(h.mini, 60),
       group: GROUPS.includes(h.group) ? h.group : 'tag', from: D.test(h.from) ? h.from : '2000-01-01', to: D.test(h.to) ? h.to : null, calm: D.test(h.calm) ? h.calm : null, check: D.test(h.check) ? h.check : null

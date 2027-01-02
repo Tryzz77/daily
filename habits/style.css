@@ -1,19 +1,13 @@
-@font-face{font-family:Inter;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
-/* Farben wie in Daily (../style.css). Gold steht für Geschafftes und für die Stelle, an der man ist. */
-:root{--bg:#17242b;--bar:#0d181f;--ink:#f4f6f5;--gold:#ffc97e;--red:#ff9a8a;--card:#20313a;--mute:#a9b8be;--miss:#637a85;--off:#354a55}
+/* Bereich Habits im Schattenbaum. Farben wie in Daily (../style.css), --sat kommt von dort. Gold steht für Geschafftes und für die Stelle, an der man ist. */
+[hidden]{display:none!important}
+:host{display:block;--bg:#17242b;--bar:#0d181f;--ink:#f4f6f5;--gold:#ffc97e;--red:#ff9a8a;--card:#20313a;--mute:#a9b8be;--miss:#637a85;--off:#354a55}
 *{box-sizing:border-box;min-width:0}
-/* html hat die Farbe der Leiste und body keine, sonst zeigt iOS manchmal einen hellen Streifen unter der Leiste (wie in Daily). */
-html{background:var(--bar)}
-body::after{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg)}
-body{margin:0;color:var(--ink);color-scheme:dark;font:16px/1.4 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-main{max-width:760px;margin:auto;padding:24px 16px 120px;display:grid;gap:10px}
 main:focus{outline:0}
 a{color:inherit;text-decoration:none}
 button,input,textarea{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.white :focus-visible{outline-color:var(--bg)}
 h1,h2,p{margin:0}
 h1{font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-1px}
 h2{font-size:17px;line-height:1.2;font-weight:600}
@@ -25,9 +19,6 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;strok
 .card{background:var(--card);border-radius:28px;padding:16px}
 .white{background:var(--ink);color:var(--bg);--mute:#4d5d65}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.head{padding:0 4px 8px;align-items:baseline;flex-wrap:wrap}
-.top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:17px;font-weight:600}
-.top>*{overflow-wrap:break-word;hyphens:auto}
 .icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
 .hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px}
 .hero .num{font-size:clamp(76px,27vw,112px)}
@@ -131,11 +122,6 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;strok
 .stat p{font-weight:500;font-size:15px;line-height:1.25;margin-top:10px;overflow-wrap:anywhere}
 .cta{height:54px;border-radius:27px;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px;width:100%;background:var(--ink);color:var(--bg);text-align:center;line-height:1.1}
 .cta.line{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
-.foot{position:fixed;inset:auto 0 0;background:var(--bar);z-index:5;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
-.foot>*{max-width:728px;margin:auto}
-nav.foot div{display:flex;justify-content:space-around}
-nav a{min-width:88px;height:52px;display:grid;place-items:center;align-content:center;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
-nav a[aria-current]{color:var(--gold)}
 .spark{display:flex;align-items:flex-end;gap:2px;height:64px}
 .spark i{flex:1;border-radius:3px 3px 0 0;background:var(--gold)}.spark .no{background:var(--off);border-radius:2px}
 .pill{position:relative;z-index:1;height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);font-weight:600;flex:none}
@@ -161,11 +147,6 @@ nav a[aria-current]{color:var(--gold)}
 .avgs span{color:var(--mute)}.avgs b{text-align:right;font-weight:600}
 .wide{grid-template-columns:minmax(0,1fr)}
 .seg label:nth-of-type(3){grid-column:1/-1}
-.set{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;margin-bottom:14px}
-.set button{height:54px;border-radius:18px;background:#dde3e4;font-size:24px}
-.set input{width:100%;height:54px;border:2px solid #71858e;border-radius:18px;background:var(--ink);text-align:center;font-size:22px;font-weight:600}
-dialog .set input:focus{border-color:var(--bg)}
-dialog label{margin-bottom:6px}
 #eerr{margin:0;font-weight:600;font-size:15px}
 #gone{display:block;width:100%;height:48px;margin-top:4px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 #gone[hidden]{display:none}
@@ -174,7 +155,7 @@ dialog label{margin-bottom:6px}
 .bars em{width:20px;height:20px;display:grid;place-items:center}
 .bars i{border-radius:50%;background:var(--gold)}
 .bars b{font-weight:600;color:var(--ink);min-height:13px}
-form{display:grid;gap:20px}
+form{display:grid;gap:20px;padding:0 8px}dialog form{padding:0}
 label,legend{display:block;font-weight:600;margin-bottom:8px;padding:0}
 fieldset{border:0;margin:0;padding:0}
 input[type=text],input[type=date]{width:100%;height:54px;border-radius:18px;border:2px solid #4d5d65;background:var(--card);padding:0 16px;font-size:17px;appearance:none}
@@ -198,32 +179,24 @@ input:focus,textarea:focus{border-color:var(--ink);outline:0}
 .chips button{height:44px;padding:0 16px;border-radius:22px;background:var(--card);font-size:15px}
 .hint{font-size:14px;color:var(--mute);margin-top:8px}
 #err{color:var(--ink);font-weight:600;font-size:15px}
-#toast{position:fixed;inset:auto 16px calc(92px + env(safe-area-inset-bottom));z-index:9;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:22px;padding:6px 8px 6px 18px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:500;font-size:15px}
-#toast[hidden]{display:none}
-#toast button{height:44px;padding:0 14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-#note{max-width:760px;margin:auto;padding:16px 20px 0;font-size:15px;color:var(--ink)}
-#note:empty{display:none}
-dialog{background:var(--ink);color:var(--bg);border:0;border-radius:28px;padding:22px;width:min(360px,calc(100vw - 32px))}
-dialog::backdrop{background:#000b}
-dialog p{margin:8px 0 18px}
-dialog .cta{margin-top:8px;background:var(--bg);color:var(--ink)}
-dialog .cta+.cta{background:#dde3e4;color:var(--bg)}
-dialog :focus-visible{outline-color:var(--bg)}
 .two{display:grid;gap:10px}
-@media(min-width:760px){.wide{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-top:40px}.habits{grid-template-columns:repeat(4,minmax(0,1fr))}.two{grid-template-columns:1fr 1fr;align-items:start}}
-.text{min-height:44px;margin-bottom:-8px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
-.steps{margin:6px 0 14px;line-height:1.5}
-#bt{font-size:16px;margin-bottom:10px;word-break:break-all}
-#berr{font-weight:600;font-size:15px;margin-bottom:10px}
-#berr:empty{display:none}
 .card .cta+.cta{margin-top:10px}
 .cta:disabled{opacity:.4}
-/* In Daily: Die Statusleiste liegt über der Seite, dazu der Knopf zurück. Der Rand ist kleiner als die Tippfläche. */
-:root{--st:calc(env(safe-area-inset-top,0px)*1.35)}
-main{padding-top:calc(24px + var(--st))}
-body::before{content:"";position:fixed;inset:0 0 auto;height:var(--st);background:var(--bg);z-index:6}
-#note{padding-top:calc(16px + var(--st))}#note:not(:empty)+main{padding-top:24px}#note:empty{display:none}
-.head .daily{position:relative;min-height:44px;margin-block:-8px;padding:0 15px;display:grid;place-items:center;font-size:15px;font-weight:600;align-self:center}
-.daily::after{content:"";position:absolute;inset:6px 0;border:1px solid #ffffff73;border-radius:99px}.daily:active{opacity:.6}
-.head .mute{flex-basis:100%}
-@media(min-width:760px){main{padding-top:calc(40px + var(--st))}}
+/* Kopf, Aktionen und Fenster wie im übrigen Daily */
+main{max-width:520px;margin:auto;padding:calc(22px + var(--sat)) 16px calc(90px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:16px;line-height:1.4;overflow-x:clip}
+main.more{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.top{padding:0 8px 10px}.top h1{font-size:28px;line-height:1.13;font-weight:300;letter-spacing:-.02em;overflow-wrap:anywhere}
+.top .row{min-height:46px;margin-top:-7px}.top .row+h1{margin-top:8px}
+.home{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px}.home>div{display:flex;gap:18px;margin:-7px 0}
+.back,.lnk{min-height:46px;display:inline-flex;align-items:center;font-size:16px;flex:none}.back{gap:4px;margin-left:-5px;color:var(--mute);flex:0 1 auto}.back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk{color:var(--gold);font-weight:500}.quiet{color:var(--ink)}
+.foot{position:fixed;inset:auto 0 calc(56px + env(safe-area-inset-bottom,0px));padding:24px 16px 12px;background:linear-gradient(#17242b00,var(--bg) 24px);pointer-events:none}.foot>*{max-width:488px;margin:auto;pointer-events:auto}
+button.card{width:100%;text-align:left}.chips .on{background:var(--off)}
+.text{display:block;width:100%;min-height:46px;margin:4px 0 -8px;font-weight:500}
+dialog{background:var(--bg);color:var(--ink);border:0;border-radius:22px 22px 0 0;padding:28px 24px calc(20px + env(safe-area-inset-bottom,0px));width:100%;max-width:520px;margin:auto auto 0;max-height:none}
+dialog::backdrop{background:#070d11b8}
+dialog h2{font-size:28px;font-weight:300;letter-spacing:-.02em;line-height:1.13}dialog p{margin:8px 0 18px}dialog label{margin-bottom:6px}
+.set{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;align-items:center;margin-bottom:14px}
+.set button{height:54px;border-radius:18px;background:var(--card);font-size:24px}
+.set input{width:100%;height:54px;border:2px solid #71858e;border-radius:18px;background:none;text-align:center;font-size:22px;font-weight:600}.set input:focus{border-color:var(--gold)}
+dialog .cta{margin-top:8px}dialog .cta+.cta{background:none;color:var(--ink);font-weight:500}
