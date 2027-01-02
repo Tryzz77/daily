@@ -105,22 +105,27 @@
   }
 
   /* Ablegen. q.d = { Tag: 1 frei | 'a' Anlass | 'x' Ausrutscher }, q.t = Auslöser, q.w = überstandene Lust, q.ev = geplante Anlässe.
-     Freie Tage werden gezählt und nie zurückgesetzt. Offene Tage gelten nicht als frei, Daily fragt nach. */
+     Jeder vergangene Tag ohne Eintrag zählt von allein als frei, ein geplanter Anlass als Anlass. Heute zählt erst, wenn der Tag vorbei ist.
+     Freie Tage insgesamt werden nie zurückgesetzt. */
+  function quitDay(q, k, now) {
+    if (k < q.from || (q.to && k >= q.to) || k > now) return null;
+    return q.d[k] || (k === now ? null : q.ev.some(e => e.day === k) ? 'a' : 1);
+  }
   const quitsOn = (state, day) => (state.quit || []).filter(q => q.from <= day && (!q.to || q.to > day));
   function quitStat(q, day) {
-    const month = day.slice(0, 7), s = { free: 0, slips: 0, ev: 0, month: 0, urges: 0, open: [], next: 0 };
+    const month = day.slice(0, 7), s = { free: 0, slips: 0, ev: 0, month: 0, urges: 0, next: 0 };
     for (let k = q.from; k <= day; k = addDays(k, 1)) {
-      const v = q.d[k]; if (v === 1) s.free++; else if (v === 'x') s.slips++; else if (v === 'a') s.ev++; else if (k < day) s.open.push(k);
+      const v = quitDay(q, k, day); if (v === 1) s.free++; else if (v === 'x') s.slips++; else if (v === 'a') s.ev++;
     }
     s.month = monthEvents(q, month); s.saved = s.free * (q.cost || 0);
     for (const n of Object.values(q.w)) s.urges += n;
     s.next = milestone(s.free);
     return s;
   }
-  /* Wie lange schon ohne: bestätigte freie Tage seit dem letzten Ausrutscher oder Anlass, last = dieser Tag oder null. */
+  /* Wie lange schon ohne: freie Tage seit dem letzten Ausrutscher oder Anlass, last = dieser Tag oder null. */
   function quitRun(q, day) {
-    const last = Object.keys(q.d).filter(k => k >= q.from && k <= day && q.d[k] !== 1).sort().pop() || null, since = last ? addDays(last, 1) : q.from; let n = 0;
-    for (let k = since; k <= day; k = addDays(k, 1)) if (q.d[k] === 1) n++;
+    const last = [...Object.keys(q.d), ...q.ev.map(e => e.day)].filter(k => ['a', 'x'].includes(quitDay(q, k, day))).sort().pop() || null, since = last ? addDays(last, 1) : q.from; let n = 0;
+    for (let k = since; k <= day; k = addDays(k, 1)) if (quitDay(q, k, day) === 1) n++;
     return { n, since, last, next: milestone(n) };
   }
   const milestone = n => [3, 7, 14, 30, 60, 100, 200, 365].find(x => x > n) || (Math.floor(n / 365) + 1) * 365;
@@ -333,7 +338,7 @@
       m, end, lived: lived(state, content, skills).filter(l => inW(l.day)).reverse(),
       notes: Object.keys(state.days).filter(k => inW(k) && (state.days[k].note || '').trim()).sort().map(k => ({ day: k, text: state.days[k].note.trim() })),
       habits: state.habits.filter(h => h.from <= day && (!h.to || h.to > m) && (!h.calm || h.calm > m)).map(h => ({ h, ...habitHolds(state, h, day) })),
-      quits: (state.quit || []).filter(q => q.from <= day && (!q.to || q.to > m)).map(q => ({ q, run: quitRun(q, day), stat: quitStat(q, day), week: Object.keys(q.d).filter(k => inW(k) && q.d[k] === 1).length })),
+      quits: (state.quit || []).filter(q => q.from <= day && (!q.to || q.to > m)).map(q => ({ q, run: quitRun(q, day), stat: quitStat(q, day), week: [0, 1, 2, 3, 4, 5, 6].filter(i => quitDay(q, addDays(m, i), day) === 1).length })),
       todos: state.todo.filter(t => t.done && inW(t.done)).length, screen: state.screen[m], before: state.screen[addDays(m, -7)]
     };
   }
@@ -455,5 +460,5 @@
     st.split = D.test(raw.split) ? raw.split : null;
     return st;
   }
-  return { ownSkill, ownSkillDone, dropSkill, ownSeen, ownDone, dropOwn, AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
+  return { ownSkill, ownSkillDone, dropSkill, ownSeen, ownDone, dropOwn, AREAS, todoNext, todoTick, todoLate, todosFor, adopt, cell, cellOf, season, skyAt, units, moveUp, building, nextWish, startWish, tidy, SLOTS, diff, quitsOn, quitDay, quitStat, quitRun, reviewOpen, weekReview, monthEvents, trigger, GROUPS, keyOf, parse, addDays, today, monday, isSunday, hash, empty, lived, compass, level, pick, pickBig, bigDue, bigMissed, pauseOn, startPause, endPause, planOn, setPlan, due, weekGoal, countIn, firstDay, weekday, strength, slipped, view, habitsOn, doneOn, drawSkill, skillBefore, skillState, skillWeek, skillMore, clean };
 });
