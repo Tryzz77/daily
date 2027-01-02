@@ -13,9 +13,11 @@ Alle Einträge liegen nur im Speicher des jeweiligen Browsers (`localStorage`, F
 
 - `2027/`: Zwölf Briefe, eine eigenständige App mit eigenem Speicher und eigenem `sw.js`, erreichbar über den Knopf „2027“ auf dem Startbildschirm. Die Dateien dort werden fertig gebaut eingespielt. Quellen und Lizenzen der Fotos: `2027/BILDNACHWEISE.md`
 
+- `tracker/`: Habit-Tracker, eine eigenständige App mit eigenem Speicher (`localStorage`, Schlüssel `tracker`) und eigenem `sw.js`, erreichbar über den Knopf „Tracker“ im Bereich Habits. Übernommen aus https://github.com/Tryzz77/tracker (1.0.1), angepasst sind Rückweg, Abstand zur Statusleiste und Name des Zwischenspeichers. Bei Änderungen `VERSION` in `tracker/app.js` und `CACHE` in `tracker/sw.js` gemeinsam erhöhen.
+
 Tests: `node --test tests/*.test.js`
 
-Schriften: Hanken Grotesk unter der SIL Open Font License (siehe `fonts/`).
+Schriften: Hanken Grotesk und im Tracker Inter, beide unter der SIL Open Font License (siehe `fonts/` und `tracker/fonts/`).
 
 ## Veröffentlichen
 
